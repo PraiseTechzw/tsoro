@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// TSORO PRODUCTION LOCKED RULES (ZERO CLIENT TRUST)
+// DO NOT DEPLOY until /server-arbiter Cloud Functions 2nd Gen endpoints are live AND
+// the shipped Android app calls them instead of direct client Firestore writes.
+//
+// With these rules active:
+//   - Only the Admin SDK server arbiter can create/mutate /rooms, /rooms/*/moves,
+//     /leaderboards/*/entries, match records, Elo fields, and matchmaking pairing.
+//   - Clients may ONLY read permitted state, update their own displayName, cancel
+//     their own matchmaking ticket, and send their own presence heartbeat.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      // Server creates profile & exclusively updates Elo / W-L-D / season points.
+      allow create, delete: if false;
+      allow update: if isOwner(userId) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'lastActiveAt', 'updatedAt']) &&
+                       request.resource.data.displayName is string &&
+                       request.resource.data.displayName.size() >= 1 &&
+                       request.resource.data.displayName.size() <= 50 &&
+                       request.resource.data.updatedAt <= request.time;
+
+      match /matches/{matchId} {
+        allow get, list: if isOwner(userId);
+        // Server-authoritative match history only.
+        allow write: if false;
+      }
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isRoomCode(roomId) && isSignedIn() &&
+                    (resource.data.status == 'WAITING' || request.auth.uid in resource.data.memberUids);
+      allow list: if isSignedIn() &&
+                     ((resource.data.status == 'WAITING' && resource.data.publicRoom == true) ||
+                      request.auth.uid in resource.data.memberUids);
+      allow create, delete: if false;
+
+      // Clients may ONLY update their own presence heartbeat & ready flag.
+      // All moves, scores, winners, joins, forfeits, timeouts, and rematches run via server arbiter.
+      allow update: if isRoomCode(roomId) &&
+                       isSignedIn() &&
+                       resource.data.status in ['WAITING', 'PLAYING'] &&
+                       request.auth.uid in resource.data.memberUids &&
+                       request.resource.data.updatedAt <= request.time &&
+                       (
+                         (request.auth.uid == resource.data.hostId &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hostLastSeenAt', 'hostReady', 'updatedAt']) &&
+                          (!('hostLastSeenAt' in request.resource.data) || request.resource.data.hostLastSeenAt <= request.time))
+                         ||
+                         (('guestId' in resource.data) && request.auth.uid == resource.data.guestId &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestLastSeenAt', 'guestReady', 'updatedAt']) &&
+                          (!('guestLastSeenAt' in request.resource.data) || request.resource.data.guestLastSeenAt <= request.time))
+                       );
+
+      match /moves/{moveId} {
+        allow get, list: if isRoomCode(roomId) && isSignedIn() &&
+                            request.auth.uid in resource.data.memberUids;
+        allow write: if false;
+      }
+    }
+
+    match /matchmaking_queue/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if false;
+      // Players may always cancel their own ticket.
+      allow delete: if isOwner(userId);
+    }
+
+    match /leaderboards/{boardKey}/entries/{userId} {
+      allow get, list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /seasons/{seasonId} {
+      allow get, list: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,67 @@
+<resources>
+    <string name="app_name">Tsoro</string>
+    <string name="tagline">Zimbabwean Tactical Pit &amp; Pebble</string>
+    <string name="play_vs_ai">Play vs Smart AI</string>
+    <string name="pass_and_play">Pass &amp; Play</string>
+    <string name="custom_rules">Custom Rules</string>
+    <string name="stone_skins">Stone Skins</string>
+    <string name="remove_ads">Remove Ads</string>
+    <string name="ads_removed">Ad-Free Active</string>
+    <string name="undo_move">Undo</string>
+    <string name="new_match">Rematch</string>
+    <string name="main_menu">Menu</string>
+    <string name="sound_on">Sound</string>
+    <string name="haptics_on">Haptics</string>
+    <string name="your_turn">Your Turn</string>
+    <string name="ai_thinking">AI Thinking…</string>
+    <string name="player_one">Player 1</string>
+    <string name="player_two">Player 2</string>
+    <string name="you_label">You</string>
+    <string name="captured_label">Captured</string>
+    <string name="victory_title">Victory!</string>
+    <string name="defeat_title">AI Prevails</string>
+    <string name="draw_title">Honourable Draw</string>
+    <string name="p1_wins">Player 1 Wins!</string>
+    <string name="p2_wins">Player 2 Wins!</string>
+    <string name="watch_ad_undo_title">Tactical Undo</string>
+    <string name="watch_ad_undo_desc">Watch an optional short reward clip to rewind your last move, or unlock ad-free unlimited undos.</string>
+    <string name="watch_reward">Watch Reward</string>
+    <string name="unlock_skin_title">Unlock %1$s</string>
+    <string name="unlock_skin_desc">Watch an optional short reward clip to unlock the %1$s pebble craft forever.</string>
+    <string name="cancel">Cancel</string>
+    <string name="tutorial_tap_pit">Tap glowing pit to capture</string>
+
+    <!-- AdMob & Monetization Status -->
+    <string name="admob_brand">Google AdMob</string>
+    <string name="admob_banner_cd">Sponsored advertisement</string>
+    <string name="ad_tag">AD</string>
+    <string name="ad_badge_test">TEST</string>
+    <string name="ad_badge_ready">READY</string>
+    <string name="ad_badge_offline">OFFLINE</string>
+    <string name="watch_reward_cd">Watch rewarded video for bonus XP</string>
+    <string name="bonus_reward_xp_title">Bonus +%1$d XP Reward</string>
+    <string name="bonus_reward_xp_ready">Watch a short optional ad via Google AdMob</string>
+    <string name="bonus_reward_xp_loading">Loading rewarded ad · try again when online</string>
+    <string name="ad_free_royal_title">Ad-Free · Royal Monthly Active</string>
+    <string name="ad_free_royal_desc">Banners &amp; interstitials removed across all 4 games</string>
+    <string name="admob_status_desc">Live status: %1$s</string>
+    <string name="manage_label">Manage</string>
+    <string name="ad_privacy_choices">Ad Privacy Choices</string>
+    <string name="ad_privacy_choices_sub">Review or update your ad consent preferences</string>
+
+    <!-- Legal / Privacy Links -->
+    <string name="privacy_policy_label">Privacy Policy</string>
+    <string name="terms_of_service_label">Subscription Terms</string>
+    <string name="privacy_dialog_title">Privacy &amp; Data Practices</string>
+    <string name="privacy_dialog_body">Tsoro stores your game progress, streaks, and preferences locally on your device. Optional Google Sign-In and online multiplayer store your player profile and match rooms securely in Firebase Firestore. Free players see ads served by Google AdMob (manageable via Ad Privacy Choices when required in your region). Optional Royal Monthly subscriptions are processed and managed strictly by Google Play Billing.</string>
+    <string name="terms_dialog_title">Subscription &amp; App Terms</string>
+    <string name="terms_dialog_body">The optional Royal Monthly Pass is a recurring monthly subscription billed through your Google Play account. Subscriptions automatically renew each month unless canceled at least 24 hours before the end of the current billing period. You can manage or cancel anytime from Google Play Subscriptions.</string>
+    <string name="open_google_privacy">Google Privacy</string>
+    <string name="open_play_terms">Play Subscriptions</string>
+    <string name="close_label">Close</string>
+
+    <!-- Streak Reminder Notifications -->
+    <string name="reminder_channel_name">Daily Streak Reminders</string>
+    <string name="reminder_channel_desc">Optional evening reminder to claim your daily Tsoro streak and puzzle XP.</string>
+    <string name="reminder_title">Tsoro · Daily Streak Reminder</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="file" path="datastore/tsoro_offline_prefs.preferences_pb" />
+    <include domain="file" path="datastore/tsoro_progression_prefs.preferences_pb" />
+    <include domain="file" path="datastore/tsoro_collection_store.preferences_pb" />
+</full-backup-content>

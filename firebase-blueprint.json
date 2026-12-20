@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cloud-synced private player profile, stats, and per-game Elo ratings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "gamesPlayed": { "type": "integer", "description": "Total matches recorded." },
+        "gamesWon": { "type": "integer", "description": "Total matches won." },
+        "gamesLost": { "type": "integer", "description": "Total matches lost." },
+        "gamesDrawn": { "type": "integer", "description": "Total matches drawn." },
+        "totalCaptured": { "type": "integer", "description": "Cumulative stones captured." },
+        "eloTsoro": { "type": "integer", "description": "Elo rating for Tsoro 4-Row." },
+        "eloDraft": { "type": "integer", "description": "Elo rating for Draft 8x8." },
+        "eloYematatu": { "type": "integer", "description": "Elo rating for Tsoro Yematatu." },
+        "eloYemutwelve": { "type": "integer", "description": "Elo rating for Tsoro Yemutwelve." },
+        "seasonId": { "type": "string", "description": "Active competitive season identifier." },
+        "seasonPoints": { "type": "integer", "description": "Points accumulated in the current season." },
+        "lastActiveAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last activity." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "gamesPlayed", "gamesWon", "totalCaptured", "createdAt", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable completed match history entry owned by a player.",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["VS_AI", "PASS_AND_PLAY", "ONLINE"] },
+        "gameId": { "type": "string", "enum": ["TSORO_FOUR_ROW", "DRAFT", "YEMATATU", "YEMUTWELVE"] },
+        "roomCode": { "type": "string" },
+        "opponentName": { "type": "string" },
+        "playerCaptured": { "type": "integer" },
+        "opponentCaptured": { "type": "integer" },
+        "outcome": { "type": "string", "enum": ["WIN", "LOSS", "DRAW"] },
+        "ratingBefore": { "type": "integer" },
+        "ratingAfter": { "type": "integer" },
+        "seasonId": { "type": "string" },
+        "endedReason": { "type": "string", "enum": ["NORMAL", "FORFEIT", "ABANDON_TIMEOUT", "DRAW", "TAMPER_DETECTED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["mode", "opponentName", "playerCaptured", "opponentCaptured", "outcome", "createdAt"]
+    },
+    "TsoroRoom": {
+      "title": "TsoroRoom",
+      "description": "Real-time online multiplayer game room keyed by 6-character uppercase room code.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "gameId": { "type": "string", "enum": ["TSORO_FOUR_ROW", "DRAFT", "YEMATATU", "YEMUTWELVE"] },
+        "hostId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "hostRating": { "type": "integer" },
+        "guestId": { "type": "string" },
+        "guestName": { "type": "string" },
+        "guestRating": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["WAITING", "PLAYING", "FINISHED", "CANCELLED"] },
+        "publicRoom": { "type": "boolean" },
+        "hostReady": { "type": "boolean" },
+        "guestReady": { "type": "boolean" },
+        "hostLastSeenAt": { "type": "string", "format": "date-time" },
+        "guestLastSeenAt": { "type": "string", "format": "date-time" },
+        "hostRematchRequested": { "type": "boolean" },
+        "guestRematchRequested": { "type": "boolean" },
+        "rematchRoomCode": { "type": "string" },
+        "pitsPerRow": { "type": "integer" },
+        "startingStones": { "type": "integer" },
+        "hostPits": { "type": "array" },
+        "guestPits": { "type": "array" },
+        "hostCaptured": { "type": "integer" },
+        "guestCaptured": { "type": "integer" },
+        "currentTurnUid": { "type": "string" },
+        "lastMovePitIdx": { "type": "integer" },
+        "lastMoveByUid": { "type": "string" },
+        "lastMoveId": { "type": "string" },
+        "moveCount": { "type": "integer" },
+        "stateVersion": { "type": "integer" },
+        "winnerUid": { "type": "string" },
+        "endReason": { "type": "string", "enum": ["NORMAL", "FORFEIT", "ABANDON_TIMEOUT", "DRAW", "TAMPER_DETECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode", "hostId", "hostName", "memberUids", "status", "publicRoom",
+        "pitsPerRow", "startingStones", "hostPits", "guestPits",
+        "hostCaptured", "guestCaptured", "currentTurnUid", "moveCount",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "OnlineMoveRecord": {
+      "title": "OnlineMoveRecord",
+      "description": "Immutable append-only move audit entry inside a room to prevent replay/duplicate moves and enable deterministic verification.",
+      "type": "object",
+      "properties": {
+        "moveId": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "pitIdx": { "type": "integer" },
+        "expectedStateVersion": { "type": "integer" },
+        "resultingStateVersion": { "type": "integer" },
+        "moveNumber": { "type": "integer" },
+        "capturedCount": { "type": "integer" },
+        "nextTurnUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["moveId", "roomCode", "actorUid", "memberUids", "pitIdx", "expectedStateVersion", "resultingStateVersion", "moveNumber", "createdAt"]
+    },
+    "MatchmakingTicket": {
+      "title": "MatchmakingTicket",
+      "description": "Public matchmaking queue entry keyed by searching user UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "gameId": { "type": "string", "enum": ["TSORO_FOUR_ROW", "DRAFT", "YEMATATU", "YEMUTWELVE"] },
+        "pitsPerRow": { "type": "integer" },
+        "startingStones": { "type": "integer" },
+        "rating": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SEARCHING", "MATCHED", "CANCELLED"] },
+        "matchedRoomCode": { "type": "string" },
+        "matchedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "gameId", "pitsPerRow", "startingStones", "rating", "status", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Real player competitive ranking entry for a game or season board.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "boardKey": { "type": "string" },
+        "gameId": { "type": "string", "enum": ["TSORO_FOUR_ROW", "DRAFT", "YEMATATU", "YEMUTWELVE"] },
+        "displayName": { "type": "string" },
+        "rating": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "draws": { "type": "integer" },
+        "seasonId": { "type": "string" },
+        "seasonPoints": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "boardKey", "gameId", "displayName", "rating", "gamesPlayed", "wins", "losses", "draws", "seasonId", "seasonPoints", "updatedAt"]
+    },
+    "SeasonInfo": {
+      "title": "SeasonInfo",
+      "description": "Read-only competitive season schedule metadata.",
+      "type": "object",
+      "properties": {
+        "seasonId": { "type": "string" },
+        "title": { "type": "string" },
+        "active": { "type": "boolean" },
+        "startsAt": { "type": "string", "format": "date-time" },
+        "endsAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seasonId", "title", "active"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile, stats, and Elo ratings."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Immutable per-user completed match log."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/TsoroRoom" },
+      "description": "Real-time multiplayer rooms (roomId is the 6-char roomCode)."
+    },
+    "/rooms/{roomId}/moves/{moveId}": {
+      "schema": { "$ref": "#/entities/OnlineMoveRecord" },
+      "description": "Immutable append-only move log for idempotency and deterministic replay verification."
+    },
+    "/matchmaking_queue/{userId}": {
+      "schema": { "$ref": "#/entities/MatchmakingTicket" },
+      "description": "Public matchmaking queue with explicit cancellation and atomic matching."
+    },
+    "/leaderboards/{boardKey}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Real competitive game-specific and seasonal rankings."
+    },
+    "/seasons/{seasonId}": {
+      "schema": { "$ref": "#/entities/SeasonInfo" },
+      "description": "Read-only seasonal competition metadata."
+    }
+  }
+}
