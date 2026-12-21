@@ -197,17 +197,64 @@ jobs:
           if [ "$HAS_SIGNING" = "true" ]; then
             APK_SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
             AAB_SRC=$(ls app/build/outputs/bundle/release/*.aab | head -n 1)
+            test -n "$APK_SRC" || { echo "Error: Release APK not found"; exit 1; }
+            test -n "$AAB_SRC" || { echo "Error: Release AAB not found"; exit 1; }
             cp "$APK_SRC" "dist/tsoro-${VER}-release.apk"
             cp "$AAB_SRC" "dist/tsoro-${VER}-release.aab"
             echo "Build mode: Production signed APK & AAB" > dist/BUILD_INFO.txt
           else
             APK_SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+            test -n "$APK_SRC" || { echo "Error: Debug-signed fallback APK not found"; exit 1; }
             cp "$APK_SRC" "dist/tsoro-${VER}-debug-signed.apk"
             echo "Build mode: Debug-signed fallback APK (add KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD secrets for signed release APK & AAB)" > dist/BUILD_INFO.txt
           fi
           (cd dist && sha256sum * > SHA256SUMS.txt)
           ls -lh dist/
           cat dist/SHA256SUMS.txt
+
+      - name: Generate release notes from CHANGELOG.md
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          HAS_SIGNING: ${{ steps.check_signing.outputs.has_signing }}
+        run: |
+          {
+            if [ "$HAS_SIGNING" = "true" ]; then
+              echo "Signed production **APK** (\`tsoro-${TAG}-release.apk\`) and Google Play **AAB** (\`tsoro-${TAG}-release.aab\`) built and verified."
+            else
+              echo "Debug-signed fallback **APK** (\`tsoro-${TAG}-debug-signed.apk\`) built because signing secrets (\`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, \`KEY_PASSWORD\`) are not yet configured in repository Secrets."
+            fi
+            echo ""
+            if [ -f CHANGELOG.md ]; then
+              RAW_VER="${TAG#v}"
+              BASE_VER="${RAW_VER%%-*}"
+              NOTES=$(awk -v v1="[$RAW_VER]" -v v2="[$BASE_VER]" '
+                $0 ~ "^## " {
+                  if (capturing) exit
+                  if (index($0, v1) || index($0, v2)) { capturing=1; next }
+                }
+                capturing { print }
+              ' CHANGELOG.md)
+              if [ -z "$(echo "$NOTES" | tr -d '[:space:]')" ]; then
+                NOTES=$(awk '
+                  $0 ~ "^## \\[([0-9]+\\.)" {
+                    if (capturing) exit
+                    capturing=1; next
+                  }
+                  capturing { print }
+                ' CHANGELOG.md)
+              fi
+              if [ -n "$(echo "$NOTES" | tr -d '[:space:]')" ]; then
+                echo "## Changelog"
+                echo "$NOTES"
+                echo ""
+              fi
+            fi
+            echo "### Verify Integrity"
+            echo "\`\`\`bash"
+            echo "sha256sum -c SHA256SUMS.txt"
+            echo "\`\`\`"
+          } > release_notes.md
+          cat release_notes.md
 
       - name: Remove temporary keystores
         if: always()
@@ -230,13 +277,7 @@ jobs:
           make_latest: ${{ steps.version.outputs.make_latest }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          body: |
-            ${{ steps.check_signing.outputs.has_signing == 'true' && 'Signed production **APK** (`-release.apk`) and Google Play **AAB** (`-release.aab`) built and verified.' || 'Debug-signed fallback **APK** (`-debug-signed.apk`) built because signing secrets (`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`) are not yet configured in repository Secrets.' }}
-
-            Verify integrity with:
-            ```bash
-            sha256sum -c SHA256SUMS.txt
-            ```
+          body_path: release_notes.md
           files: dist/*
 
       - name: Write release summary
