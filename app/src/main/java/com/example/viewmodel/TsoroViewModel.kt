@@ -118,6 +118,7 @@ data class TsoroUiState(
     val lastMatchReward: MatchRewardSummary? = null,
     val progressionMessage: String? = null,
     val guideGameFocus: GameId? = null,
+    val tourGameFocus: GameId? = null,
     val activeStageId: String? = null,
     val requestedHubTabIndex: Int? = null,
     val requestedHubTabTick: Long = 0L,
@@ -358,7 +359,17 @@ class TsoroViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openOnboardingCarousel() {
         feedback.playButtonTap(_uiState.value.prefs.soundEnabled, _uiState.value.prefs.hapticsEnabled)
-        _uiState.update { it.copy(screen = AppScreen.ONBOARDING_CAROUSEL) }
+        _uiState.update { it.copy(screen = AppScreen.ONBOARDING_CAROUSEL, tourGameFocus = null) }
+    }
+
+    fun openTourForGame(gameId: GameId) {
+        feedback.playButtonTap(_uiState.value.prefs.soundEnabled, _uiState.value.prefs.hapticsEnabled)
+        _uiState.update { it.copy(screen = AppScreen.ONBOARDING_CAROUSEL, tourGameFocus = gameId) }
+    }
+
+    fun completeOnboardingAndOpenGame(gameId: GameId) {
+        viewModelScope.launch { preferences.setOnboardingCompleted() }
+        openGameFromHub(gameId)
     }
 
     fun openInteractiveTutorial() {
@@ -462,6 +473,14 @@ class TsoroViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             _uiState.update { it.copy(tourStep = current + 1) }
         }
+    }
+
+    fun previousTourStep() {
+        val current = _uiState.value.tourStep ?: return
+        if (current <= 0) return
+        val prefs = _uiState.value.prefs
+        feedback.playButtonTap(prefs.soundEnabled, prefs.hapticsEnabled)
+        _uiState.update { it.copy(tourStep = current - 1) }
     }
 
     fun skipTour() {

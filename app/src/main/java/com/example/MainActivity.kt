@@ -161,7 +161,8 @@ fun TsoroAppRoot(
                         skin = state.prefs.selectedSkin,
                         onStartTour = viewModel::openOnboardingCarousel,
                         onPlayNow = viewModel::skipOnboardingToMenu,
-                        onOpenGuide = { viewModel.openGuide(null) }
+                        onOpenGuide = { viewModel.openGuide(null) },
+                        onOpenGameTour = viewModel::openTourForGame
                     )
                 }
 
@@ -170,7 +171,10 @@ fun TsoroAppRoot(
                         skin = state.prefs.selectedSkin,
                         onTryLiveTutorial = viewModel::openInteractiveTutorial,
                         onSkipToMenu = viewModel::skipOnboardingToMenu,
-                        onBack = viewModel::openWelcome
+                        onBack = viewModel::openWelcome,
+                        initialFocusGame = state.tourGameFocus,
+                        onLaunchGame = viewModel::completeOnboardingAndOpenGame,
+                        onOpenGuide = viewModel::openGuide
                     )
                 }
 
@@ -341,6 +345,7 @@ fun TsoroAppRoot(
                         onRemoveAds = { viewModel.setPremiumPaywallVisible(true) },
                         onDoubleMatchXpAd = viewModel::requestDoubleMatchXpAd,
                         onAdvanceTour = viewModel::advanceTour,
+                        onPrevTour = viewModel::previousTourStep,
                         onSkipTour = viewModel::skipTour,
                         isPremium = progressionState.isPremium
                     )

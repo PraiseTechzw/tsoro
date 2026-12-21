@@ -44,6 +44,8 @@ import com.example.ui.components.GamePit
 import com.example.ui.components.NeumorphicBox
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.TextButton
+import com.example.core.components.ArenaBackdrop
+import com.example.core.components.CarvedWoodBoardFrame
 import com.example.ui.theme.LocalNeumorphicColors
 
 /**
@@ -87,10 +89,14 @@ fun OnboardingBoardScreen(
         label = "hand_scale"
     )
 
+    ArenaBackdrop(
+        drawableRes = R.drawable.img_arena_sand,
+        darkScrimAlpha = 0.62f,
+        lightScrimAlpha = 0.10f
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(neu.surface)
             .systemBarsPadding()
             .padding(horizontal = 24.dp, vertical = 24.dp),
         contentAlignment = Alignment.Center
@@ -135,19 +141,21 @@ fun OnboardingBoardScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // 4-pit carved tutorial board
-            NeumorphicBox(
-                cornerRadius = 28.dp,
-                elevation = 10.dp,
+            // 4-pit carved dark mukwa tutorial board matching the live Tsoro 4-Row game
+            CarvedWoodBoardFrame(
+                woodTextureRes = R.drawable.img_tex_mukwa_dark,
+                showAfricanReliefBorder = true,
+                framePadding = 16.dp,
+                cornerRadius = 24.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 8.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // Opponent top row (2 pits)
@@ -292,5 +300,6 @@ fun OnboardingBoardScreen(
                 }
             }
         }
+    }
     }
 }

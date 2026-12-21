@@ -43,11 +43,16 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -117,6 +122,7 @@ fun GameScreen(
     onRemoveAds: () -> Unit = {},
     onDoubleMatchXpAd: () -> Unit = {},
     onAdvanceTour: () -> Unit = {},
+    onPrevTour: () -> Unit = {},
     onSkipTour: () -> Unit = {},
     isPremium: Boolean = false
 ) {
@@ -791,7 +797,9 @@ fun GameScreen(
             GuidedTourOverlay(
                 step = state.tourStep,
                 onNext = onAdvanceTour,
+                onPrev = onPrevTour,
                 onSkip = onSkipTour,
+                onOpenRules = onOpenHowToPlay,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 18.dp, vertical = 78.dp)
@@ -806,19 +814,39 @@ private fun GuidedTourOverlay(
     step: Int,
     onNext: () -> Unit,
     onSkip: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPrev: () -> Unit = {},
+    onOpenRules: () -> Unit = {}
 ) {
     val neu = LocalNeumorphicColors.current
-    val (title, body) = when (step) {
-        0 -> "1 of 3 · Hold to Preview" to "Press and hold any pit on your rows before releasing to preview your landing ring, cascades, and captures."
-        1 -> "2 of 3 · Capture Column" to "Land in an EMPTY pit on your front (inner) row to capture both opposite opponent pits at once!"
-        else -> "3 of 3 · Quick Controls" to "Use Undo, Sound, Haptics, and Dark Stone toggles below anytime — or tap ? above for the full rules."
+    val clampedStep = step.coerceIn(0, 2)
+    val (title, body, icon) = when (clampedStep) {
+        0 -> Triple(
+            "Hold to Preview",
+            "Press and hold any pit on your rows before releasing to preview your landing ring, cascades, and captures.",
+            Icons.Rounded.TouchApp
+        )
+        1 -> Triple(
+            "Capture Column",
+            "Land in an empty pit on your front (inner) row to capture both opposite opponent pits at once.",
+            Icons.Rounded.GridView
+        )
+        else -> Triple(
+            "Quick Controls",
+            "Use Undo, Sound, Haptics, and Dark Stone toggles anytime — or open the full rules guide for edge cases.",
+            Icons.Rounded.Tune
+        )
+    }
+    val accent = when (clampedStep) {
+        0 -> neu.terracotta
+        1 -> neu.emerald
+        else -> neu.amberGlow
     }
 
     NeumorphicBox(
         cornerRadius = 22.dp,
         elevation = 12.dp,
-        accentBorderColor = neu.terracotta,
+        accentBorderColor = accent,
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = 520.dp)
@@ -828,48 +856,167 @@ private fun GuidedTourOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = neu.terracotta
-            )
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodySmall,
-                color = neu.ink
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                NeumorphicButton(
-                    onClick = onSkip,
-                    cornerRadius = 14.dp,
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("tour_skip_button")
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Skip Tour",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = neu.mutedInk
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Tip ${clampedStep + 1} of 3",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp
+                        ),
+                        color = accent
+                    )
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = neu.ink
+                    )
+                }
+                // Progress pills
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    repeat(3) { idx ->
+                        val active = idx == clampedStep
+                        val done = idx < clampedStep
+                        Box(
+                            modifier = Modifier
+                                .height(6.dp)
+                                .width(if (active) 20.dp else 8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        active -> accent
+                                        done -> neu.emerald.copy(alpha = 0.65f)
+                                        else -> neu.mutedInk.copy(alpha = 0.25f)
+                                    }
+                                )
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                color = neu.ink
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (clampedStep > 0) {
+                    NeumorphicButton(
+                        onClick = onPrev,
+                        cornerRadius = 14.dp,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("tour_prev_button")
+                    ) {
+                        Text(
+                            text = "Back",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = neu.ink,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    }
+                } else {
+                    NeumorphicButton(
+                        onClick = onSkip,
+                        cornerRadius = 14.dp,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("tour_skip_button")
+                    ) {
+                        Text(
+                            text = "Skip",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = neu.mutedInk,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    }
+                }
+
+                if (clampedStep == 2) {
+                    NeumorphicButton(
+                        onClick = {
+                            onSkip()
+                            onOpenRules()
+                        },
+                        cornerRadius = 14.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("tour_rules_button")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                                contentDescription = "Open full rules",
+                                tint = neu.ink,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Rules",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = neu.ink
+                            )
+                        }
+                    }
+                } else if (clampedStep > 0) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onSkip)
+                            .testTag("tour_skip_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Skip Tour",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = neu.mutedInk
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+
                 NeumorphicButton(
                     onClick = onNext,
                     cornerRadius = 14.dp,
                     surfaceColor = neu.emerald,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1.25f)
                         .height(48.dp)
                         .testTag("tour_next_button")
                 ) {
                     Text(
-                        text = if (step >= 2) "Got It!" else "Next Tip",
+                        text = if (clampedStep >= 2) "Got It!" else "Next Tip",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = Color.White
                     )
