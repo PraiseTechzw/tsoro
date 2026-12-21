@@ -65,7 +65,7 @@ fun SharedElementTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val progress by remember {
+    val progressState = remember(state != null) {
         animateFloatAsState(
             targetValue = if (state != null) 1f else 0f,
             animationSpec = tween(
@@ -75,6 +75,7 @@ fun SharedElementTransition(
             label = "shared_element_progress"
         )
     }
+    val progress by progressState
 
     // If no state, just show content with a quick fade-in
     if (state == null) {
@@ -101,12 +102,12 @@ fun SharedElementTransition(
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        val lerpScale = 1f + (scaleStart - 1f) * (1f - progress.value)
+                        val lerpScale = 1f + (scaleStart - 1f) * (1f - progress)
                         scaleX = lerpScale
                         scaleY = lerpScale
-                        translationX = (bounds.center.x - 200f) * (1f - progress.value)
-                        translationY = (bounds.center.y - 400f) * (1f - progress.value)
-                        alpha = progress.value.coerceIn(0f, 1f)
+                        translationX = (bounds.center.x - 200f) * (1f - progress)
+                        translationY = (bounds.center.y - 400f) * (1f - progress)
+                        alpha = progress.coerceIn(0f, 1f)
                     }
                     .fillMaxSize(),
                 contentAlignment = Alignment.Center
