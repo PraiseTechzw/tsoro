@@ -66,16 +66,14 @@ fun SharedElementTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val progressState = remember(state != null) {
-        animateFloatAsState(
-            targetValue = if (state != null) 1f else 0f,
-            animationSpec = tween(
-                durationMillis = 450,
-                easing = FastOutSlowInEasing
-            ),
-            label = "shared_element_progress"
-        )
-    }
+    val progressState = animateFloatAsState(
+        targetValue = if (state != null) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = 450,
+            easing = FastOutSlowInEasing
+        ),
+        label = "shared_element_progress"
+    )
     val progress by progressState
 
     // If no state, just show content with a quick fade-in
