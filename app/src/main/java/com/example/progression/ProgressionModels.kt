@@ -18,6 +18,7 @@ data class DailyQuest(
     val isClaimed: Boolean
 ) {
     val isCompleted: Boolean get() = current >= target
+    val canClaim: Boolean get() = isCompleted && !isClaimed
     val progressFraction: Float get() = if (target <= 0) 1f else (current.toFloat() / target).coerceIn(0f, 1f)
 }
 

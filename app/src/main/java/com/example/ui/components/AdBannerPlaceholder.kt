@@ -101,8 +101,8 @@ fun AdBannerPlaceholder(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Lifecycle-aware Google Mobile Ads Banner View (skipped in JVM Robolectric tests)
-                if (!AdMobManager.isRobolectric && adState.canRequestAds) {
+                // Lifecycle-aware Google Mobile Ads Banner View (skipped in JVM Robolectric tests and until SDK initializes)
+                if (!AdMobManager.isRobolectric && adState.canRequestAds && adState.isInitialized) {
                     val adView = remember(context, AdMobManager.BANNER_AD_UNIT_ID) {
                         AdView(context).apply {
                             setAdSize(AdSize.BANNER)

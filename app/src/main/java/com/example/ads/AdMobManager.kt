@@ -16,10 +16,14 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class AdProviderState(
@@ -58,6 +62,8 @@ object AdMobManager {
     private val _state = MutableStateFlow(AdProviderState())
     val state: StateFlow<AdProviderState> = _state.asStateFlow()
 
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var rewardedAd: RewardedAd? = null
     private var interstitialAd: InterstitialAd? = null
     private val mobileAdsInitStarted = AtomicBoolean(false)
@@ -210,25 +216,29 @@ object AdMobManager {
         }
         if (mobileAdsInitStarted.getAndSet(true)) return
 
-        try {
-            MobileAds.initialize(appContext) {
+        ioScope.launch {
+            try {
+                MobileAds.initialize(appContext) {
+                    _state.update {
+                        it.copy(
+                            isInitialized = true,
+                            canRequestAds = true,
+                            statusText = if (isUsingSampleIds) "AdMob Ready (Test IDs)" else "AdMob Live"
+                        )
+                    }
+                    mainScope.launch {
+                        preloadRewarded(appContext)
+                        preloadInterstitial(appContext)
+                    }
+                }
+            } catch (_: Throwable) {
+                mobileAdsInitStarted.set(false)
                 _state.update {
                     it.copy(
-                        isInitialized = true,
-                        canRequestAds = true,
-                        statusText = if (isUsingSampleIds) "AdMob Ready (Test IDs)" else "AdMob Live"
+                        isInitialized = false,
+                        statusText = "Offline · AdMob waits for network"
                     )
                 }
-                preloadRewarded(appContext)
-                preloadInterstitial(appContext)
-            }
-        } catch (_: Throwable) {
-            mobileAdsInitStarted.set(false)
-            _state.update {
-                it.copy(
-                    isInitialized = false,
-                    statusText = "Offline · AdMob waits for network"
-                )
             }
         }
     }

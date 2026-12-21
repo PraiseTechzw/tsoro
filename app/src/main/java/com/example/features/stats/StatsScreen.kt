@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -95,8 +98,15 @@ fun StatsScreen(
     collection: CollectionPreferencesSnapshot,
     onResetGameStats: (GameId) -> Unit,
     onResetAllStats: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    scrollToTopTick: Int = 0
 ) {
+    LaunchedEffect(scrollToTopTick) {
+        if (scrollToTopTick > 0) {
+            listState.animateScrollToItem(0)
+        }
+    }
     val neu = LocalNeumorphicColors.current
     var gameFilter by remember { mutableStateOf<String>("all") }
     var outcomeFilter by remember { mutableStateOf(StatsOutcomeFilter.ALL) }
@@ -180,10 +190,11 @@ fun StatsScreen(
         searchQuery.isNotBlank()
 
     LazyColumn(
+        state = listState,
         modifier = modifier
             .fillMaxSize()
             .testTag("stats_screen"),
-        contentPadding = PaddingValues(horizontal = TsoroSpacing.lg, vertical = TsoroSpacing.sm),
+        contentPadding = PaddingValues(start = TsoroSpacing.lg, end = TsoroSpacing.lg, top = TsoroSpacing.sm, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(TsoroSpacing.md)
     ) {
         // 1. Lifetime Overview Card

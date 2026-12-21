@@ -32,3 +32,26 @@ Every part below uses a platform-native **Material 3 Jetpack Compose** implement
 3. **Real Settings controls (Volume Slider + Reminder Picker Wheel)** — Both are genuinely wired to persisted `TsoroFeedback.masterVolume` and `StreakReminderScheduler` hour scheduling, not decorative mockups.
 4. **Live Search Bars + Accordions across dense screens** — Searching rules, match history, open lobbies, and leaderboards is now instant, and rule sections collapse cleanly.
 5. **Calmer Tsoro Gameplay Header + Navigation Breadcrumbs** — Overflow menu reduces header crowding around the board, and breadcrumbs make `Hub → Tsoro 4-Row / Guide / Online Arena` hierarchy effortless to follow.
+
+---
+
+## 15-Point Navigation & Tab-Bar Audit
+
+| # | Check | Status | Notes |
+| :-: | :--- | :---: | :--- |
+| 1 | **Shrinks on scroll** | Yes | Shared `NestedScrollConnection` shrinks `FloatingPillTabBar` height/labels on scroll down and restores on scroll up. |
+| 2 | **Floating pill** | Yes (frosted) | Rounded translucent pill (`RoundedCornerShape(32.dp)`) with luminous hairline rim & soft shadow (cross-API frosted surface rather than live backdrop blur on pre-API-31). |
+| 3 | **Grows into a menu** | Yes | `+` Quick Play FAB rotates to `×` and expands an overlay `QuickPlayMorphMenu` (`Resume`, all 4 games, `Rules Guide`) without squishing the tab pill. |
+| 4 | **Swipe between tabs** | Yes | `HorizontalPager` with `beyondViewportPageCount = 1` switches smoothly between Games, Quests, Stats, and Settings. |
+| 5 | **Animated icons** | Yes | Active/tapped tab icons bounce and tilt with spring animation. |
+| 6 | **Search at the bottom** | Yes | Search button embedded in the floating pill opens a bottom-anchored `HubQuickSearchSheet`; `GuideScreen` search bar also sits in thumb reach at the bottom. |
+| 7 | **Push-over drawer** | Yes | Header emblem opens `HubPushOverDrawer` behind the shifted, scaled, rounded Hub canvas instead of covering it. |
+| 8 | **Hold for shortcuts** | Yes | Long-press on any Hub tab opens a contextual `DropdownMenu` with quick actions (all actions also remain reachable normally). |
+| 9 | **Collapsing title** | Yes | Large `"TSORO"` title shrinks smoothly (`28.sp → 20.sp`) and fades its subtitle on scroll. |
+| 10 | **Swipe back anywhere** | Edge Predictive Back | System-edge Predictive Back + prioritized `BackHandler` stack (`Drawer → Quick Play → Search → Games tab → exit`). Full-width mid-screen swipe-back is intentionally disabled on the Hub pager and game boards to avoid conflicting with tab swipes and piece drags. |
+| 11 | **Tap to top** | Yes | Tapping the already-active tab scrolls its `LazyColumn` back to item 0 and clears expanded menus. |
+| 12 | **Tabs remember** | Yes | Hoisted `LazyListState` instances and `beyondViewportPageCount = 1` preserve each tab's scroll position and state. |
+| 13 | **Focus mode** | Yes | Floating pill only lives in `CollectionHubScreen` and stays hidden on onboarding, all 4 live games, Online Match, Paywall/checkout, Stone Skins, and Guide. |
+| 14 | **Badges** | Yes | Live Quests claim count, new-save dot on Games, and unseen-history dot on Stats — all cleared automatically once seen. |
+| 15 | **Haptics** | Yes | Light haptic feedback (`TextHandleMove` / `LongPress`) on tab taps, pager settles, search, and long-press menus, honoring `prefs.hapticsEnabled`. |
+

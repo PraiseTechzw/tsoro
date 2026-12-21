@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -336,16 +338,17 @@ fun ProgressionHubBody(
     onPlayStage: (CampaignStage) -> Unit = {},
     onUnlockStageAd: (CampaignStage) -> Unit = {},
     formattedPremiumPrice: String? = null,
-    onOpenPremiumPaywall: () -> Unit = {}
+    onOpenPremiumPaywall: () -> Unit = {},
+    scrollToTopTick: Int = 0
 ) {
     val neu = LocalNeumorphicColors.current
-    val quests = ProgressionEngine.buildDailyQuests(progression)
-    val weeklyChallenges = ProgressionEngine.buildWeeklyChallenges(progression)
-    val weeklyTier = ProgressionEngine.buildWeeklyTierInfo(progression)
-    val achievements = ProgressionEngine.buildAchievements(progression)
-    val insight = ProgressionEngine.computeAdaptiveInsight(progression)
-    val stages = ProgressionEngine.buildCampaignStages(progression)
-    val todaysPuzzle = DailyPuzzleEngine.puzzleForDay()
+    val quests = remember(progression) { ProgressionEngine.buildDailyQuests(progression) }
+    val weeklyChallenges = remember(progression) { ProgressionEngine.buildWeeklyChallenges(progression) }
+    val weeklyTier = remember(progression) { ProgressionEngine.buildWeeklyTierInfo(progression) }
+    val achievements = remember(progression) { ProgressionEngine.buildAchievements(progression) }
+    val insight = remember(progression) { ProgressionEngine.computeAdaptiveInsight(progression) }
+    val stages = remember(progression) { ProgressionEngine.buildCampaignStages(progression) }
+    val todaysPuzzle = remember { DailyPuzzleEngine.puzzleForDay() }
     var activeSubTab by remember { mutableStateOf(QuestsSubTab.DAILY) }
     var selectedStageFilter by remember { mutableStateOf("all") }
     var showXpFormula by remember { mutableStateOf(false) }
@@ -405,11 +408,18 @@ fun ProgressionHubBody(
                 .weight(1f)
                 .fillMaxWidth()
         ) { subTab ->
+            val subListState = rememberLazyListState()
+            LaunchedEffect(scrollToTopTick) {
+                if (scrollToTopTick > 0) {
+                    subListState.animateScrollToItem(0)
+                }
+            }
             LazyColumn(
+                state = subListState,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("quests_subtab_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 108.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 when (subTab) {

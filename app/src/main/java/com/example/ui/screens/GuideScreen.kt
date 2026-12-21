@@ -139,15 +139,6 @@ fun GuideScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            HeritageSearchBar(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                placeholder = "Search rules, captures, kings, mills…",
-                testTag = "guide_search_bar"
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
             // Horizontal Game Selector Tabs
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -429,6 +420,16 @@ fun GuideScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Bottom thumb-reach search bar
+            HeritageSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Search rules, captures, kings, mills…",
+                testTag = "guide_search_bar"
+            )
         }
     }
 }

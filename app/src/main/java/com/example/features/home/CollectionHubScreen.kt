@@ -99,14 +99,39 @@ import com.example.progression.DailyQuest
 import com.example.progression.ProgressionHubBody
 import com.example.progression.ProgressionSnapshot
 import com.example.progression.WeeklyChallenge
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.feedback.TsoroFeedback
+import com.example.progression.ProgressionEngine
 import com.example.ui.components.AdBannerPlaceholder
 import com.example.ui.components.AdMobStatusCard
 import com.example.ui.components.HeritagePill
@@ -116,11 +141,13 @@ import com.example.ui.components.HeritageTooltipIconButton
 import com.example.ui.components.HeritageWheelPicker
 import com.example.ui.components.NeumorphicBox
 import com.example.ui.components.NeumorphicButton
+import com.example.ui.components.SheetActionItem
 import com.example.ui.theme.LocalNeumorphicColors
 import com.example.ui.theme.TsoroRadius
 import com.example.ui.theme.TsoroSpacing
+import kotlinx.coroutines.launch
 
-private enum class HubTab(val label: String) {
+internal enum class HubTab(val label: String) {
     GAMES("Games"),
     QUESTS("Quests"),
     STATS("Stats"),
@@ -173,253 +200,509 @@ fun CollectionHubScreen(
     onOpenPremiumPaywall: () -> Unit = {}
 ) {
     val neu = LocalNeumorphicColors.current
-    var activeTab by remember { mutableStateOf(HubTab.GAMES) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { HubTab.entries.size })
+    val activeTab by remember { derivedStateOf { HubTab.entries[pagerState.currentPage] } }
+
+    // Per-tab persistent scroll states so tabs remember their exact position
+    val gamesListState = rememberLazyListState()
+    val statsListState = rememberLazyListState()
+    val settingsListState = rememberLazyListState()
+    var questsScrollToTopTick by remember { mutableIntStateOf(0) }
+
     var rulesPreviewGame by remember { mutableStateOf<GameId?>(null) }
     var showDailyPuzzle by remember { mutableStateOf(false) }
+    var isFabExpanded by remember { mutableStateOf(false) }
+    var showQuickSearch by remember { mutableStateOf(false) }
+    var isDrawerOpen by remember { mutableStateOf(false) }
+
+    // Scroll-driven compact tab bar + collapsing header title
+    var barCompact by remember { mutableStateOf(false) }
+    var scrollAccumulator by remember { mutableFloatStateOf(0f) }
+    val nestedScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val dy = available.y
+                if (dy < -10f) {
+                    scrollAccumulator = (scrollAccumulator + (-dy)).coerceAtMost(140f)
+                    if (scrollAccumulator > 36f) barCompact = true
+                } else if (dy > 10f) {
+                    scrollAccumulator = (scrollAccumulator - dy * 1.4f).coerceAtLeast(0f)
+                    if (scrollAccumulator < 18f) barCompact = false
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    val activeScrollCollapse by remember {
+        derivedStateOf {
+            when (activeTab) {
+                HubTab.GAMES -> (gamesListState.firstVisibleItemIndex > 0 || gamesListState.firstVisibleItemScrollOffset > 48)
+                HubTab.STATS -> (statsListState.firstVisibleItemIndex > 0 || statsListState.firstVisibleItemScrollOffset > 48)
+                HubTab.SETTINGS -> (settingsListState.firstVisibleItemIndex > 0 || settingsListState.firstVisibleItemScrollOffset > 48)
+                HubTab.QUESTS -> barCompact
+            }
+        }
+    }
+    val headerCollapseFraction by animateFloatAsState(
+        targetValue = if (activeScrollCollapse || barCompact) 1f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "header_collapse_fraction"
+    )
+
+    // Saved game resolution for FAB Resume & Games badge
+    val savedGame = remember(collection.savedStates, collection.recentlyPlayedIds) {
+        val preferredOrder = collection.recentlyPlayedIds + GameId.entries.map { it.id }
+        preferredOrder
+            .distinct()
+            .firstOrNull { collection.savedStates.containsKey(it) }
+            ?.let { id -> GameId.entries.firstOrNull { it.id == id } }
+    }
+
+    // Real, clear-once-seen badges
+    val claimableQuestsCount = remember(progression) {
+        var count = 0
+        if (progression.canClaimDailyBonus) count++
+        if (progression.canSolveDailyPuzzle) count++
+        count += ProgressionEngine.buildDailyQuests(progression).count { it.canClaim }
+        count += ProgressionEngine.buildWeeklyChallenges(progression).count { it.canClaim }
+        count += ProgressionEngine.buildAchievements(progression).count { it.canClaim }
+        count
+    }
+    var seenHistoryCount by remember { mutableIntStateOf(collection.recentHistory.size) }
+    var seenSavedMatchId by remember { mutableStateOf(savedGame?.id) }
+    LaunchedEffect(activeTab, collection.recentHistory.size, savedGame?.id) {
+        if (activeTab == HubTab.STATS) {
+            seenHistoryCount = collection.recentHistory.size
+        }
+        if (activeTab == HubTab.GAMES) {
+            seenSavedMatchId = savedGame?.id
+        }
+    }
+    val hasUnseenStats = collection.recentHistory.size > seenHistoryCount
+    val hasUnseenSave = savedGame != null && savedGame.id != seenSavedMatchId
+
+    val badges = remember(claimableQuestsCount, hasUnseenStats, hasUnseenSave) {
+        mapOf(
+            HubTab.GAMES to HubTabBadge(showDot = hasUnseenSave),
+            HubTab.QUESTS to HubTabBadge(count = claimableQuestsCount),
+            HubTab.STATS to HubTabBadge(showDot = hasUnseenStats),
+            HubTab.SETTINGS to HubTabBadge()
+        )
+    }
+
+    // Light haptic pulse when user settles on a new tab via swipe
+    var previousSettledPage by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pagerState.settledPage) {
+        if (pagerState.settledPage != previousSettledPage) {
+            previousSettledPage = pagerState.settledPage
+            barCompact = false
+            scrollAccumulator = 0f
+            isFabExpanded = false
+            if (prefs.hapticsEnabled) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
 
     LaunchedEffect(requestedTabTick) {
         if (requestedTabTick > 0L && requestedTabIndex != null) {
-            activeTab = HubTab.entries.getOrElse(requestedTabIndex) { HubTab.GAMES }
+            val targetIdx = requestedTabIndex.coerceIn(0, HubTab.entries.lastIndex)
+            pagerState.animateScrollToPage(targetIdx)
+        }
+    }
+
+    // Back stack priority inside Hub: Drawer -> Quick Play -> Search -> non-Games tab -> system back
+    BackHandler(enabled = isDrawerOpen || isFabExpanded || showQuickSearch || activeTab != HubTab.GAMES) {
+        when {
+            isDrawerOpen -> isDrawerOpen = false
+            isFabExpanded -> isFabExpanded = false
+            showQuickSearch -> showQuickSearch = false
+            activeTab != HubTab.GAMES -> scope.launch { pagerState.animateScrollToPage(0) }
+        }
+    }
+
+    // Push-over drawer animation values
+    val drawerShiftPx by animateFloatAsState(
+        targetValue = if (isDrawerOpen) with(density) { 268.dp.toPx() } else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "push_drawer_shift"
+    )
+    val contentScale by animateFloatAsState(
+        targetValue = if (isDrawerOpen) 0.92f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "push_drawer_scale"
+    )
+    val contentCorner by animateDpAsState(
+        targetValue = if (isDrawerOpen) 28.dp else 0.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "push_drawer_corner"
+    )
+
+    val selectOrScrollToTop: (HubTab) -> Unit = { tab ->
+        isFabExpanded = false
+        if (tab == activeTab) {
+            barCompact = false
+            scrollAccumulator = 0f
+            scope.launch {
+                when (tab) {
+                    HubTab.GAMES -> gamesListState.animateScrollToItem(0)
+                    HubTab.QUESTS -> questsScrollToTopTick++
+                    HubTab.STATS -> statsListState.animateScrollToItem(0)
+                    HubTab.SETTINGS -> settingsListState.animateScrollToItem(0)
+                }
+            }
+        } else {
+            barCompact = false
+            scope.launch { pagerState.animateScrollToPage(tab.ordinal) }
+        }
+    }
+
+    val shortcutsForTab: (HubTab) -> List<SheetActionItem> = { tab ->
+        when (tab) {
+            HubTab.GAMES -> buildList {
+                savedGame?.let { sg ->
+                    add(SheetActionItem("Resume ${sg.shortTitle}", icon = Icons.Rounded.PlayArrow) { onResumeGame(sg) })
+                }
+                add(SheetActionItem("Random Game", icon = Icons.Rounded.Shuffle) { onOpenGame(GameId.entries.random()) })
+                add(SheetActionItem("Rules Guide", icon = Icons.AutoMirrored.Rounded.MenuBook) { onOpenGlobalGuide(null) })
+            }
+            HubTab.QUESTS -> buildList {
+                if (progression.canClaimDailyBonus) {
+                    add(SheetActionItem("Claim Daily Bonus", icon = Icons.Rounded.LocalFireDepartment) { onClaimDailyBonus() })
+                }
+                add(SheetActionItem("Open Daily Puzzle", icon = Icons.Rounded.Extension) { showDailyPuzzle = true })
+            }
+            HubTab.STATS -> listOf(
+                SheetActionItem("Scroll to Top", icon = Icons.Rounded.BarChart) {
+                    scope.launch {
+                        pagerState.animateScrollToPage(HubTab.STATS.ordinal)
+                        statsListState.animateScrollToItem(0)
+                    }
+                },
+                SheetActionItem("Open History Tab", icon = Icons.Rounded.History) {
+                    scope.launch { pagerState.animateScrollToPage(HubTab.STATS.ordinal) }
+                }
+            )
+            HubTab.SETTINGS -> listOf(
+                SheetActionItem(if (prefs.darkStoneMode) "Light Stone Theme" else "Dark Stone Theme", icon = if (prefs.darkStoneMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode) { onToggleTheme() },
+                SheetActionItem(if (prefs.soundEnabled) "Mute Sound Effects" else "Enable Sound Effects", icon = Icons.Rounded.VolumeUp) { onToggleSound() },
+                SheetActionItem("Stone Skins", icon = Icons.Rounded.Palette) { onOpenStoneSkins() }
+            )
         }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(neu.surface)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center
+            .background(neu.recessedSurface)
     ) {
-        Column(
+        // Real Push-Over Side Drawer behind the main Hub canvas
+        if (drawerShiftPx > 1f) {
+            HubPushOverDrawer(
+                playerName = collection.selectedPlayerName,
+                level = progression.effectiveLevel,
+                rankTitle = progression.effectiveRank.title,
+                isDark = prefs.darkStoneMode,
+                isPremium = progression.isPremium,
+                onOpenGame = onOpenGame,
+                onOpenStoneSkins = onOpenStoneSkins,
+                onOpenGuide = { onOpenGlobalGuide(null) },
+                onOpenDailyPuzzle = { showDailyPuzzle = true },
+                onOpenPremium = onOpenPremiumPaywall,
+                onToggleTheme = onToggleTheme,
+                onClose = { isDrawerOpen = false },
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
+        }
+
+        // Main Hub Surface (pushed right & softly scaled when drawer opens)
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 620.dp)
+                .graphicsLayer {
+                    translationX = drawerShiftPx
+                    scaleX = contentScale
+                    scaleY = contentScale
+                    shape = RoundedCornerShape(contentCorner)
+                    clip = contentCorner > 0.dp
+                    shadowElevation = if (isDrawerOpen) 26f else 0f
+                }
+                .background(neu.surface)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
         ) {
-            // Brand Header
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .widthIn(max = 620.dp)
+                    .nestedScroll(nestedScrollConnection)
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.tsoro_launcher_art),
-                            contentDescription = "Tsoro emblem",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Collapsing Brand Header (large title collapses smoothly on scroll)
+                    val titleSizeSp = (28f - 8f * headerCollapseFraction).sp
+                    val headerVertPad = (12f - 5f * headerCollapseFraction).dp
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = headerVertPad),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "TSORO",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = neu.ink
-                        )
-                        if (progression.isPremium) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    if (prefs.hapticsEnabled) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    isDrawerOpen = !isDrawerOpen
+                                }
+                                .testTag("hub_drawer_trigger"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFD99A2B).copy(alpha = 0.22f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .size((40f - 6f * headerCollapseFraction).dp)
+                                    .clip(RoundedCornerShape(12.dp))
                             ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.tsoro_launcher_art),
+                                    contentDescription = "Open Tsoro quick menu",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.WorkspacePremium,
-                                        contentDescription = "Royal Monthly",
-                                        tint = Color(0xFFD99A2B),
-                                        modifier = Modifier.size(12.dp)
-                                    )
                                     Text(
-                                        text = "ROYAL",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 8.sp,
+                                        text = "TSORO",
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontSize = titleSizeSp,
                                             fontWeight = FontWeight.ExtraBold
                                         ),
-                                        color = Color(0xFFB37812)
+                                        color = neu.ink,
+                                        maxLines = 1
+                                    )
+                                    if (progression.isPremium) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(Color(0xFFD99A2B).copy(alpha = 0.22f))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.WorkspacePremium,
+                                                    contentDescription = "Royal Monthly",
+                                                    tint = Color(0xFFD99A2B),
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                                Text(
+                                                    text = "ROYAL",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = 8.sp,
+                                                        fontWeight = FontWeight.ExtraBold
+                                                    ),
+                                                    color = Color(0xFFB37812)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                if (headerCollapseFraction < 0.7f) {
+                                    Text(
+                                        text = "Zimbabwean Board Games",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = neu.terracotta,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.graphicsLayer { alpha = (1f - headerCollapseFraction * 1.4f).coerceIn(0f, 1f) }
                                     )
                                 }
                             }
                         }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HeritageTooltipIconButton(
+                                tooltip = "Rules Guide",
+                                icon = Icons.AutoMirrored.Rounded.MenuBook,
+                                contentDescription = "Guide",
+                                onClick = { onOpenGlobalGuide(null) },
+                                testTag = "hub_guide_button"
+                            )
+                            HeritageTooltipIconButton(
+                                tooltip = if (prefs.darkStoneMode) "Light Stone" else "Dark Stone",
+                                icon = if (prefs.darkStoneMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                contentDescription = "Toggle theme",
+                                onClick = onToggleTheme,
+                                testTag = "hub_theme_toggle"
+                            )
+                        }
                     }
-                    Text(
-                        text = "Zimbabwean Board Games",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = neu.terracotta,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+
+                    // Swipeable HorizontalPager preserving each tab's state & scroll offset
+                    HorizontalPager(
+                        state = pagerState,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) { page ->
+                        when (HubTab.entries[page]) {
+                            HubTab.GAMES -> GamesLibraryBody(
+                                prefs = prefs,
+                                collection = collection,
+                                progression = progression,
+                                listState = gamesListState,
+                                onClaimDaily = onClaimDailyBonus,
+                                onOpenQuests = { scope.launch { pagerState.animateScrollToPage(HubTab.QUESTS.ordinal) } },
+                                onOpenGame = onOpenGame,
+                                onResumeGame = onResumeGame,
+                                onShowRules = { rulesPreviewGame = it }
+                            )
+                            HubTab.QUESTS -> ProgressionHubBody(
+                                progression = progression,
+                                unlockedSkins = prefs.unlockedSkins,
+                                isAdReady = isAdReady,
+                                onClaimDaily = onClaimDailyBonus,
+                                onDoubleDailyAd = onDoubleDailyBonusAd,
+                                onClaimQuest = onClaimQuest,
+                                onDoubleQuestAd = onDoubleQuestAd,
+                                onClaimWeeklyChallenge = onClaimWeeklyChallenge,
+                                onClaimAchievement = onClaimAchievement,
+                                onUnlockDifficultyAd = onUnlockDifficultyAd,
+                                onUnlockFeastRuleAd = onUnlockFeastRuleAd,
+                                onUnlockSkinAd = onUnlockSkinAd,
+                                onWatchBonusXpAd = onWatchBonusXpAd,
+                                onOpenDailyPuzzle = { showDailyPuzzle = true },
+                                onPlayStage = onPlayStage,
+                                onUnlockStageAd = onUnlockStageAd,
+                                formattedPremiumPrice = formattedPremiumPrice,
+                                onOpenPremiumPaywall = onOpenPremiumPaywall,
+                                scrollToTopTick = questsScrollToTopTick
+                            )
+                            HubTab.STATS -> StatsScreen(
+                                prefs = prefs,
+                                collection = collection,
+                                onResetGameStats = onResetGameStats,
+                                onResetAllStats = onResetAllStats,
+                                listState = statsListState
+                            )
+                            HubTab.SETTINGS -> CollectionSettingsBody(
+                                prefs = prefs,
+                                playerName = collection.selectedPlayerName,
+                                adaptiveAiEnabled = progression.adaptiveAiEnabled,
+                                reminderEnabled = progression.reminderEnabled,
+                                isPremium = progression.isPremium,
+                                formattedPremiumPrice = formattedPremiumPrice,
+                                onOpenPremiumPaywall = onOpenPremiumPaywall,
+                                onToggleAdaptiveAi = onToggleAdaptiveAi,
+                                onToggleReminder = onToggleReminder,
+                                onSavePlayerName = onSavePlayerName,
+                                onToggleTheme = onToggleTheme,
+                                onToggleSound = onToggleSound,
+                                onToggleHaptics = onToggleHaptics,
+                                onOpenStoneSkins = onOpenStoneSkins,
+                                onOpenGuide = { onOpenGlobalGuide(null) },
+                                onStartTour = onStartTour,
+                                onWatchBonusXpAd = onWatchBonusXpAd,
+                                listState = settingsListState
+                            )
+                        }
+                    }
+
+                    // Compact AdMob strip separated from floating navigation dock
+                    AdBannerPlaceholder(
+                        adsRemoved = progression.isPremium || prefs.adsRemoved,
+                        onRemoveAds = onOpenPremiumPaywall,
+                        labelText = "Google AdMob",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                     )
                 }
+
+                // Scrim tap closes push-over drawer or quick launch menu cleanly
+                if (isDrawerOpen || isFabExpanded) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = if (isDrawerOpen) 0.08f else 0.18f))
+                            .clickable {
+                                isDrawerOpen = false
+                                isFabExpanded = false
+                            }
+                    )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    HeritageTooltipIconButton(
-                        tooltip = "Rules Guide",
-                        icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        contentDescription = "Guide",
-                        onClick = { onOpenGlobalGuide(null) },
-                        testTag = "hub_guide_button"
-                    )
-                    HeritageTooltipIconButton(
-                        tooltip = if (prefs.darkStoneMode) "Light Stone" else "Dark Stone",
-                        icon = if (prefs.darkStoneMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = "Toggle theme",
-                        onClick = onToggleTheme,
-                        testTag = "hub_theme_toggle"
-                    )
-                }
-            }
-
-            // Tab Body with smooth transition
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
-                label = "hub_tab_transition",
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) { tab ->
-                when (tab) {
-                    HubTab.GAMES -> GamesLibraryBody(
-                        prefs = prefs,
-                        collection = collection,
-                        progression = progression,
-                        onClaimDaily = onClaimDailyBonus,
-                        onOpenQuests = { activeTab = HubTab.QUESTS },
-                        onOpenGame = onOpenGame,
-                        onResumeGame = onResumeGame,
-                        onShowRules = { rulesPreviewGame = it }
-                    )
-                    HubTab.QUESTS -> ProgressionHubBody(
-                        progression = progression,
-                        unlockedSkins = prefs.unlockedSkins,
-                        isAdReady = isAdReady,
-                        onClaimDaily = onClaimDailyBonus,
-                        onDoubleDailyAd = onDoubleDailyBonusAd,
-                        onClaimQuest = onClaimQuest,
-                        onDoubleQuestAd = onDoubleQuestAd,
-                        onClaimWeeklyChallenge = onClaimWeeklyChallenge,
-                        onClaimAchievement = onClaimAchievement,
-                        onUnlockDifficultyAd = onUnlockDifficultyAd,
-                        onUnlockFeastRuleAd = onUnlockFeastRuleAd,
-                        onUnlockSkinAd = onUnlockSkinAd,
-                        onWatchBonusXpAd = onWatchBonusXpAd,
-                        onOpenDailyPuzzle = { showDailyPuzzle = true },
-                        onPlayStage = onPlayStage,
-                        onUnlockStageAd = onUnlockStageAd,
-                        formattedPremiumPrice = formattedPremiumPrice,
-                        onOpenPremiumPaywall = onOpenPremiumPaywall
-                    )
-                    HubTab.STATS -> StatsScreen(
-                        prefs = prefs,
-                        collection = collection,
-                        onResetGameStats = onResetGameStats,
-                        onResetAllStats = onResetAllStats
-                    )
-                    HubTab.SETTINGS -> CollectionSettingsBody(
-                        prefs = prefs,
-                        playerName = collection.selectedPlayerName,
-                        adaptiveAiEnabled = progression.adaptiveAiEnabled,
-                        reminderEnabled = progression.reminderEnabled,
-                        isPremium = progression.isPremium,
-                        formattedPremiumPrice = formattedPremiumPrice,
-                        onOpenPremiumPaywall = onOpenPremiumPaywall,
-                        onToggleAdaptiveAi = onToggleAdaptiveAi,
-                        onToggleReminder = onToggleReminder,
-                        onSavePlayerName = onSavePlayerName,
-                        onToggleTheme = onToggleTheme,
-                        onToggleSound = onToggleSound,
-                        onToggleHaptics = onToggleHaptics,
-                        onOpenStoneSkins = onOpenStoneSkins,
-                        onOpenGuide = { onOpenGlobalGuide(null) },
-                        onStartTour = onStartTour,
-                        onWatchBonusXpAd = onWatchBonusXpAd
-                    )
-                }
-            }
-
-            // Live Google AdMob banner slot above navigation deck (hidden for Royal Monthly)
-            AdBannerPlaceholder(
-                adsRemoved = progression.isPremium || prefs.adsRemoved,
-                onRemoveAds = onOpenPremiumPaywall,
-                labelText = "Google AdMob",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-            )
-
-            // Tactile Bottom Navigation Deck (4 tabs: Games, Quests, Stats, Settings)
-            NeumorphicBox(
-                cornerRadius = 22.dp,
-                elevation = 8.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
+                // Floating Pill Tab Bar + Morphing Quick-Play FAB anchored cleanly in thumb zone
+                val bottomLift by animateDpAsState(
+                    targetValue = if (progression.isPremium || prefs.adsRemoved) 14.dp else 56.dp,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "pill_bottom_lift"
+                )
+                QuickPlayMorphMenu(
+                    expanded = isFabExpanded,
+                    savedGame = savedGame,
+                    onDismiss = { isFabExpanded = false },
+                    onResumeGame = onResumeGame,
+                    onOpenGame = onOpenGame,
+                    onOpenGuide = { onOpenGlobalGuide(null) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 14.dp, bottom = bottomLift + 66.dp)
+                )
                 Row(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 14.dp)
+                        .padding(bottom = bottomLift),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    HubTab.entries.forEach { tab ->
-                        val selected = activeTab == tab
-                        val icon = when (tab) {
-                            HubTab.GAMES -> Icons.Rounded.GridView
-                            HubTab.QUESTS -> Icons.Rounded.LocalFireDepartment
-                            HubTab.STATS -> Icons.Rounded.BarChart
-                            HubTab.SETTINGS -> Icons.Rounded.Settings
-                        }
-                        NeumorphicButton(
-                            onClick = { activeTab = tab },
-                            cornerRadius = 15.dp,
-                            surfaceColor = if (selected) neu.terracotta else neu.surface,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                                .padding(horizontal = 3.dp)
-                                .testTag("hub_tab_${tab.name.lowercase()}")
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = tab.label,
-                                    tint = if (selected) Color.White else neu.mutedInk,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = if (selected) Color.White else neu.mutedInk,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
+                    FloatingPillTabBar(
+                        activeTab = activeTab,
+                        isCompact = barCompact,
+                        hapticsEnabled = prefs.hapticsEnabled,
+                        badges = badges,
+                        shortcutsForTab = shortcutsForTab,
+                        onSelectTab = selectOrScrollToTop,
+                        onOpenSearch = {
+                            isFabExpanded = false
+                            showQuickSearch = true
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickPlayFabButton(
+                        expanded = isFabExpanded,
+                        hapticsEnabled = prefs.hapticsEnabled,
+                        onToggle = { isFabExpanded = !isFabExpanded }
+                    )
                 }
             }
+        }
+
+        if (showQuickSearch) {
+            HubQuickSearchSheet(
+                collection = collection,
+                onOpenGame = onOpenGame,
+                onOpenGuide = onOpenGlobalGuide,
+                onJumpToStats = { scope.launch { pagerState.animateScrollToPage(HubTab.STATS.ordinal) } },
+                onDismiss = { showQuickSearch = false }
+            )
         }
 
         rulesPreviewGame?.let { game ->
@@ -460,6 +743,7 @@ private fun GamesLibraryBody(
     prefs: UserPrefsSnapshot,
     collection: CollectionPreferencesSnapshot,
     progression: ProgressionSnapshot,
+    listState: LazyListState = rememberLazyListState(),
     onClaimDaily: () -> Unit,
     onOpenQuests: () -> Unit,
     onOpenGame: (GameId) -> Unit,
@@ -491,8 +775,9 @@ private fun GamesLibraryBody(
     val winRateLabel = if (totalPlayed == 0) "N/A" else "${((totalWon * 100f) / totalPlayed).toInt()}%"
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = TsoroSpacing.lg, vertical = TsoroSpacing.xs),
+        contentPadding = PaddingValues(start = TsoroSpacing.lg, end = TsoroSpacing.lg, top = TsoroSpacing.xs, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(TsoroSpacing.md)
     ) {
         // 1. Player Progression Strip
@@ -674,7 +959,8 @@ private fun CollectionSettingsBody(
     onOpenStoneSkins: () -> Unit,
     onOpenGuide: () -> Unit,
     onStartTour: () -> Unit,
-    onWatchBonusXpAd: () -> Unit
+    onWatchBonusXpAd: () -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val neu = LocalNeumorphicColors.current
     val context = LocalContext.current
@@ -702,8 +988,9 @@ private fun CollectionSettingsBody(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

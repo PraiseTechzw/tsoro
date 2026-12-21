@@ -19,6 +19,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -73,7 +74,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ProductionDiagnostics.installUncaughtExceptionHook()
-        AdMobManager.initialize(this)
         enableEdgeToEdge()
         setContent {
             TsoroAppRoot()
@@ -96,13 +96,19 @@ fun TsoroAppRoot(
     var pendingStage by remember { mutableStateOf<CampaignStage?>(null) }
     var showSplash by remember { mutableStateOf(true) }
 
-    LaunchedEffect(state.isLoaded) {
-        if (state.isLoaded) {
+    LaunchedEffect(state.isLoaded, showSplash) {
+        if (state.isLoaded && !showSplash) {
+            withFrameNanos { }
             PlayBillingManager.initialize(
                 context = context,
                 persistedPremium = progressionState.isPremium
             ) { verifiedActive ->
                 viewModel.setPremiumActive(verifiedActive)
+            }
+            if (activity != null) {
+                AdMobManager.initialize(activity)
+            } else {
+                AdMobManager.initialize(context)
             }
         }
     }
