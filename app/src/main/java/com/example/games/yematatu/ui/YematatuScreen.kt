@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +35,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +64,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -212,19 +217,31 @@ fun YematatuScreen(
         darkScrimAlpha = 0.62f,
         lightScrimAlpha = 0.08f
     ) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
+        val isCompactHeight = maxHeight < 720.dp
+        val isNarrowWidth = maxWidth < 360.dp
+        val outerHorizPad = if (isNarrowWidth) 8.dp else 14.dp
+        val outerVertPad = if (isCompactHeight) 6.dp else 10.dp
+        val reservedChrome = if (adsRemoved) 300.dp else 358.dp
+        val boardMaxWidth = minOf(
+            (maxWidth - outerHorizPad * 2).coerceAtLeast(220.dp),
+            ((maxHeight - reservedChrome) * 1.04f).coerceAtLeast(220.dp)
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 580.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .then(if (isCompactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = outerHorizPad, vertical = outerVertPad),
+            verticalArrangement = if (isCompactHeight) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CollectionTopBar(
@@ -282,7 +299,10 @@ fun YematatuScreen(
                             text = text,
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = if (game.currentPlayer == PlayerSide.ONE) neu.emerald else neu.terracotta,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -305,13 +325,18 @@ fun YematatuScreen(
 
                 BoxWithConstraints(
                     modifier = Modifier
+                        .widthIn(max = boardMaxWidth)
                         .fillMaxWidth()
                         .aspectRatio(1.04f)
                         .padding(horizontal = 6.dp, vertical = 4.dp)
                 ) {
                     val wPx = with(density) { maxWidth.toPx() }
                     val hPx = with(density) { maxHeight.toPx() }
-                    val touchPx = with(density) { 58.dp.toPx() }
+                    val minDimDp = maxWidth.coerceAtMost(maxHeight)
+                    val socketDp = (minDimDp * 0.145f).coerceIn(36.dp, 46.dp)
+                    val stoneDp = (socketDp * 0.82f).coerceIn(28.dp, 38.dp)
+                    val touchDp = (socketDp + 12.dp).coerceAtLeast(48.dp)
+                    val touchPx = with(density) { touchDp.toPx() }
                     val glide = activeGlide
 
                     // Soft grounded contact shadow cast by the wooden triangle onto the sand
@@ -458,7 +483,7 @@ fun YematatuScreen(
                                         (hPx * fy - touchPx / 2f).roundToInt()
                                     )
                                 }
-                                .size(58.dp)
+                                .size(touchDp)
                                 .clip(CircleShape)
                                 .testTag("yematatu_node_$idx")
                                 .semantics {
@@ -474,7 +499,7 @@ fun YematatuScreen(
                             // Cupped concave carved walnut node socket
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(socketDp)
                                     .clip(CircleShape)
                                     .background(
                                         Brush.radialGradient(
@@ -510,14 +535,14 @@ fun YematatuScreen(
                                             isEmerald = occupant == PlayerSide.ONE,
                                             isSelected = isSelected || isWinNode,
                                             elevatedScale = popScale,
-                                            size = 38.dp,
+                                            size = stoneDp,
                                             seed = idx + 3
                                         )
                                     }
                                     isDest -> {
                                         Box(
                                             modifier = Modifier
-                                                .size(20.dp)
+                                                .size((socketDp * 0.44f).coerceIn(14.dp, 20.dp))
                                                 .graphicsLayer {
                                                     scaleX = destPulse
                                                     scaleY = destPulse
@@ -543,7 +568,7 @@ fun YematatuScreen(
                         val endY = hPx * by
                         val arcLift = if (glide.isJump) sin(t * Math.PI).toFloat() * 44.dp.value * density.density else 0f
                         val scaleBoost = 1f + sin(t * Math.PI).toFloat() * (if (glide.isJump) 0.24f else 0.12f)
-                        val discPx = with(density) { 38.dp.toPx() }
+                        val discPx = with(density) { stoneDp.toPx() }
 
                         Box(
                             modifier = Modifier.offset {
@@ -556,7 +581,7 @@ fun YematatuScreen(
                             CarvedNaturalStonePiece(
                                 isEmerald = glide.player == PlayerSide.ONE,
                                 elevatedScale = scaleBoost,
-                                size = 38.dp,
+                                size = stoneDp,
                                 seed = glide.to + 3
                             )
                         }
@@ -647,6 +672,7 @@ fun YematatuScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -707,6 +733,7 @@ fun YematatuScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {

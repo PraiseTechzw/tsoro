@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DarkMode
@@ -113,7 +115,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -390,7 +391,7 @@ fun CollectionHubScreen(
             )
             HubTab.SETTINGS -> listOf(
                 SheetActionItem(if (prefs.darkStoneMode) "Light Stone Theme" else "Dark Stone Theme", icon = if (prefs.darkStoneMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode) { onToggleTheme() },
-                SheetActionItem(if (prefs.soundEnabled) "Mute Sound Effects" else "Enable Sound Effects", icon = Icons.Rounded.VolumeUp) { onToggleSound() },
+                SheetActionItem(if (prefs.soundEnabled) "Mute Sound Effects" else "Enable Sound Effects", icon = Icons.AutoMirrored.Rounded.VolumeUp) { onToggleSound() },
                 SheetActionItem("Stone Skins", icon = Icons.Rounded.Palette) { onOpenStoneSkins() }
             )
         }
@@ -433,6 +434,7 @@ fun CollectionHubScreen(
                     shadowElevation = if (isDrawerOpen) 26f else 0f
                 }
                 .background(neu.surface)
+                .displayCutoutPadding()
                 .statusBarsPadding()
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center

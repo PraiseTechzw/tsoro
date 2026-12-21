@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -239,19 +241,32 @@ fun DraftScreen(
         darkScrimAlpha = 0.54f,
         lightScrimAlpha = 0.08f
     ) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
+        val isCompactHeight = maxHeight < 720.dp
+        val isNarrowWidth = maxWidth < 360.dp
+        val outerHorizPad = if (isNarrowWidth) 8.dp else 12.dp
+        val outerVertPad = if (isCompactHeight) 6.dp else 10.dp
+        val reservedChrome = if (adsRemoved) 308.dp else 366.dp
+        val boardMaxSide = minOf(
+            (maxWidth - outerHorizPad * 2).coerceAtLeast(220.dp),
+            (maxHeight - reservedChrome).coerceAtLeast(220.dp)
+        )
+        val boardFramePad = if (isNarrowWidth || isCompactHeight) 7.dp else 10.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .then(if (isCompactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = outerHorizPad, vertical = outerVertPad),
+            verticalArrangement = if (isCompactHeight) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CollectionTopBar(
@@ -316,6 +331,8 @@ fun DraftScreen(
                                 text = "Missed capture at ${blow.offendingSquare.notation}!",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = neu.ink,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
                             NeumorphicButton(
@@ -326,14 +343,14 @@ fun DraftScreen(
                                     .height(48.dp)
                                     .testTag("draft_blow_button")
                             ) {
-                                Text("Blow", color = Color.White, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 12.dp))
+                                Text("Blow", color = Color.White, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp))
                             }
                             NeumorphicButton(
                                 onClick = onIgnoreBlow,
                                 cornerRadius = 12.dp,
                                 modifier = Modifier.height(48.dp)
                             ) {
-                                Text("Skip", color = neu.mutedInk, modifier = Modifier.padding(horizontal = 10.dp))
+                                Text("Skip", color = neu.mutedInk, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
                             }
                         }
                     }
@@ -370,11 +387,10 @@ fun DraftScreen(
                 CarvedWoodBoardFrame(
                     woodTextureRes = R.drawable.img_tex_walnut_wood,
                     showAfricanReliefBorder = false,
-                    framePadding = 10.dp,
+                    framePadding = boardFramePad,
                     cornerRadius = 18.dp,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
+                        .size(boardMaxSide)
                 ) {
                     Column(
                         modifier = Modifier
@@ -796,6 +812,7 @@ fun DraftScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -871,6 +888,7 @@ private fun DraftHouseRulesScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(neu.surface)
+            .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center

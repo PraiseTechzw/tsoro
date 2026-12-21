@@ -60,7 +60,7 @@ fun WoodGrainOverlay(
                     val x1 = s.toFloat() / segments * w
                     val cy = yBase + sin(phase + s * 1.15f) * amp * (if (s % 2 == 0) 1f else -1f)
                     val ey = yBase + cos(phase + s * 0.85f) * amp * 0.45f
-                    quadraticBezierTo(x0, cy, x1, ey)
+                    quadraticTo(x0, cy, x1, ey)
                 }
             }
             drawPath(

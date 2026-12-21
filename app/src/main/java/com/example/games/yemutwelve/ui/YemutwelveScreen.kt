@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +35,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +62,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -216,19 +221,33 @@ fun YemutwelveScreen(
         darkScrimAlpha = 0.62f,
         lightScrimAlpha = 0.08f
     ) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
+        val isCompactHeight = maxHeight < 740.dp
+        val isNarrowWidth = maxWidth < 360.dp
+        val outerHorizPad = if (isNarrowWidth) 8.dp else 14.dp
+        val outerVertPad = if (isCompactHeight) 6.dp else 10.dp
+        val reserveExtra = if (game.phase == YemutwelvePhase.PLACEMENT) 28.dp else 0.dp
+        val reservedChrome = (if (adsRemoved) 304.dp else 362.dp) + reserveExtra
+        val boardMaxSide = minOf(
+            (maxWidth - outerHorizPad * 2).coerceAtLeast(230.dp),
+            (maxHeight - reservedChrome).coerceAtLeast(230.dp)
+        )
+        val boardFramePad = if (isNarrowWidth || isCompactHeight) 11.dp else 15.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 580.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .then(if (isCompactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = outerHorizPad, vertical = outerVertPad),
+            verticalArrangement = if (isCompactHeight) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CollectionTopBar(
@@ -297,7 +316,10 @@ fun YemutwelveScreen(
                             text = text,
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = if (game.pendingCapture) neu.amberGlow else if (game.currentPlayer == PlayerSide.ONE) neu.emerald else neu.terracotta,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -305,21 +327,23 @@ fun YemutwelveScreen(
                 CarvedWoodBoardFrame(
                     woodTextureRes = R.drawable.img_tex_walnut_wood,
                     showAfricanReliefBorder = true,
-                    framePadding = 22.dp,
+                    framePadding = boardFramePad,
                     cornerRadius = 18.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
+                    modifier = Modifier.size(boardMaxSide)
                 ) {
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(Color(0xFF281205).copy(alpha = 0.14f))
-                            .padding(8.dp)
+                            .padding(6.dp)
                     ) {
                         val wPx = with(density) { maxWidth.toPx() }
                         val hPx = with(density) { maxHeight.toPx() }
-                        val touchPx = with(density) { 40.dp.toPx() }
+                        val innerMinDp = maxWidth.coerceAtMost(maxHeight)
+                        val touchDp = (innerMinDp * 0.135f).coerceIn(34.dp, 46.dp)
+                        val stoneDp = (innerMinDp * 0.095f).coerceIn(20.dp, 28.dp)
+                        val ringDp = (stoneDp + 6.dp).coerceIn(26.dp, 34.dp)
+                        val touchPx = with(density) { touchDp.toPx() }
                         val glide = activeGlide
 
                         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -416,7 +440,7 @@ fun YemutwelveScreen(
                                             (hPx * fy - touchPx / 2f).roundToInt()
                                         )
                                     }
-                                    .size(40.dp)
+                                    .size(touchDp)
                                     .clip(CircleShape)
                                     .testTag("yemutwelve_node_$idx")
                                     .semantics { contentDescription = "Intersection ${idx + 1}" }
@@ -430,13 +454,13 @@ fun YemutwelveScreen(
                                 when {
                                     occupant != null && !hideForGlide -> {
                                         Box(
-                                            modifier = Modifier.size(32.dp),
+                                            modifier = Modifier.size(ringDp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (isCapturable) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(32.dp)
+                                                        .size(ringDp)
                                                         .graphicsLayer {
                                                             scaleX = cuePulse
                                                             scaleY = cuePulse
@@ -450,7 +474,7 @@ fun YemutwelveScreen(
                                                 isEmerald = occupant == PlayerSide.ONE,
                                                 isSelected = isSelected || isCapturable,
                                                 elevatedScale = popScale,
-                                                size = 26.dp,
+                                                size = stoneDp,
                                                 seed = idx + 1
                                             )
                                         }
@@ -497,7 +521,7 @@ fun YemutwelveScreen(
                             val endY = hPx * by
                             val arcLift = if (glide.isFlying) sin(t * Math.PI).toFloat() * 48.dp.value * density.density else 0f
                             val scaleBoost = 1f + sin(t * Math.PI).toFloat() * (if (glide.isFlying) 0.32f else 0.14f)
-                            val discPx = with(density) { 26.dp.toPx() }
+                            val discPx = with(density) { stoneDp.toPx() }
 
                             Box(
                                 modifier = Modifier.offset {
@@ -510,7 +534,7 @@ fun YemutwelveScreen(
                                 CarvedNaturalStonePiece(
                                     isEmerald = glide.player == PlayerSide.ONE,
                                     elevatedScale = scaleBoost,
-                                    size = 26.dp,
+                                    size = stoneDp,
                                     seed = glide.to + 1
                                 )
                             }
@@ -614,6 +638,7 @@ fun YemutwelveScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -690,6 +715,7 @@ fun YemutwelveScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {

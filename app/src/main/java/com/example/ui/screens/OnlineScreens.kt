@@ -14,10 +14,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -67,13 +69,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -162,6 +163,7 @@ fun OnlineAuthGateScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = if (neu.isDark) 0.42f else 0.28f))
+                .displayCutoutPadding()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -445,6 +447,7 @@ fun OnlineHubScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(neu.surface)
+            .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -1371,7 +1374,6 @@ fun OnlineMatchScreen(
 
     val neu = LocalNeumorphicColors.current
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     var showForfeitSheet by remember { mutableStateOf(false) }
 
     if (room == null) {
@@ -1379,6 +1381,7 @@ fun OnlineMatchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(neu.surface)
+                .displayCutoutPadding()
                 .statusBarsPadding()
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center
@@ -1427,8 +1430,10 @@ fun OnlineMatchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(neu.surface)
+                .displayCutoutPadding()
                 .statusBarsPadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -1497,7 +1502,10 @@ fun OnlineMatchScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             NeumorphicButton(
-                                onClick = { clipboard.setText(AnnotatedString(room.roomCode)) },
+                                onClick = {
+                                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("Room Code", room.roomCode))
+                                },
                                 cornerRadius = 16.dp,
                                 modifier = Modifier
                                     .weight(1f)
@@ -1606,20 +1614,25 @@ fun OnlineMatchScreen(
     val isMyTurn = room.status == "PLAYING" && room.currentTurnUid == viewModel.currentUserId && !state.isBusy
     val preview = state.movePreview
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(neu.surface)
+            .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
+        val isCompactHeight = maxHeight < 680.dp
+        val isNarrowWidth = maxWidth < 360.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .then(if (isCompactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = if (isNarrowWidth) 8.dp else 14.dp, vertical = if (isCompactHeight) 6.dp else 10.dp),
+            verticalArrangement = if (isCompactHeight) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween
         ) {
             // Opponent Top Card
             Row(
@@ -1648,7 +1661,10 @@ fun OnlineMatchScreen(
                                 Text(
                                     text = opponentName,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = neu.ink
+                                    color = neu.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 val presenceColor = when (state.opponentPresence) {
                                     OpponentConnectionStatus.ONLINE -> neu.emerald
@@ -1864,16 +1880,20 @@ fun OnlineMatchScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "You",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = neu.ink
+                                color = neu.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = if (isMyTurn) "Your Turn · Hold to preview" else "Waiting for $opponentName…",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isMyTurn) neu.emerald else neu.mutedInk
+                                color = if (isMyTurn) neu.emerald else neu.mutedInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Text(

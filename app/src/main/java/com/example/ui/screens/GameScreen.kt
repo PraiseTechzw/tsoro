@@ -21,10 +21,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +36,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -187,19 +191,30 @@ fun GameScreen(
         darkScrimAlpha = 0.62f,
         lightScrimAlpha = 0.10f
     ) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .displayCutoutPadding()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
+        val isCompactHeight = maxHeight < 680.dp
+        val isNarrowWidth = maxWidth < 360.dp
+        val outerHorizPad = if (isNarrowWidth) 8.dp else 14.dp
+        val outerVertPad = if (isCompactHeight) 6.dp else 10.dp
+        val actionBtnSize = if (isNarrowWidth || isCompactHeight) 48.dp else 52.dp
+        val boardFramePad = if (isNarrowWidth || isCompactHeight) 10.dp else 16.dp
+        val pitRowGap = if (isCompactHeight) 5.dp else 7.dp
+        val maxBoardWidth = if (isCompactHeight) (maxHeight - 230.dp).coerceAtLeast(280.dp) else 600.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .then(if (isCompactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = outerHorizPad, vertical = outerVertPad),
+            verticalArrangement = if (isCompactHeight) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween
         ) {
             // Top Player Score & Status Card (flipped 180° in Pass & Play for across-table reading)
             Row(
@@ -308,6 +323,8 @@ fun GameScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .widthIn(max = maxBoardWidth)
+                    .align(Alignment.CenterHorizontally)
                     .onGloballyPositioned { coords ->
                         boardOriginInRoot.value = coords.positionInRoot()
                     }
@@ -315,15 +332,15 @@ fun GameScreen(
                 CarvedWoodBoardFrame(
                     woodTextureRes = R.drawable.img_tex_mukwa_dark,
                     showAfricanReliefBorder = true,
-                    framePadding = 16.dp,
+                    framePadding = boardFramePad,
                     cornerRadius = 22.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                            .padding(horizontal = if (isNarrowWidth) 4.dp else 6.dp, vertical = pitRowGap),
+                        verticalArrangement = Arrangement.spacedBy(pitRowGap)
                     ) {
                         // Opponent Zone (TOP two rows with subtle warm terracotta recess)
                         Column(
@@ -646,14 +663,14 @@ fun GameScreen(
                 // Thumb-reachable Action Bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (isNarrowWidth) 6.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     NeumorphicButton(
                         onClick = onBackToMenu,
                         cornerRadius = 16.dp,
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(actionBtnSize)
                             .testTag("game_menu_button")
                     ) {
                         Icon(
@@ -674,30 +691,33 @@ fun GameScreen(
                         cornerRadius = 16.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp)
+                            .height(actionBtnSize)
                             .testTag("undo_button")
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(horizontal = 6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Undo,
                                 contentDescription = null,
                                 tint = neu.ink,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                             Text(
                                 text = stringResource(R.string.undo_move),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = neu.ink
+                                color = neu.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (showRewardBadge) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayCircle,
                                     contentDescription = "Optional reward",
                                     tint = neu.amberGlow,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
@@ -708,7 +728,7 @@ fun GameScreen(
                         cornerRadius = 16.dp,
                         accentBorderColor = if (state.prefs.soundEnabled) neu.emerald.copy(alpha = 0.55f) else null,
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(actionBtnSize)
                             .testTag("sound_toggle_button")
                     ) {
                         Icon(
@@ -727,7 +747,7 @@ fun GameScreen(
                         cornerRadius = 16.dp,
                         accentBorderColor = if (state.prefs.hapticsEnabled) neu.emerald.copy(alpha = 0.55f) else null,
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(actionBtnSize)
                             .testTag("haptics_toggle_button")
                     ) {
                         Icon(
@@ -741,7 +761,7 @@ fun GameScreen(
                         onClick = onToggleTheme,
                         cornerRadius = 16.dp,
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(actionBtnSize)
                             .testTag("game_theme_toggle_button")
                     ) {
                         Icon(
@@ -1227,9 +1247,9 @@ private fun PitRow(
                 isInteractive = canInteract,
                 isActiveSource = isActivePlayer && highlights.activeSourcePitIdx == loopIdx,
                 isAnimatingDrop = isActivePlayer && highlights.activeDropPitIdx == loopIdx,
-                isPreviewTarget = isPreviewPlayer && preview?.finalLandingPitIdx == loopIdx,
-                isPreviewCapture = isPreviewPlayer && preview?.willCapture == true,
-                isPreviewPath = isPreviewPlayer && (preview?.visitedPits?.contains(loopIdx) == true),
+                isPreviewTarget = isPreviewPlayer && preview.finalLandingPitIdx == loopIdx,
+                isPreviewCapture = isPreviewPlayer && preview.willCapture,
+                isPreviewPath = isPreviewPlayer && preview.visitedPits.contains(loopIdx),
                 isCapturedFlash = isActivePlayer && highlights.capturedFlashPits.contains(loopIdx),
                 flipCounterForTopPlayer = flipCounters,
                 pitSeed = (if (player == Player.BOTTOM) 100 else 200) + loopIdx,

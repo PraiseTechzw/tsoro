@@ -21,10 +21,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -127,19 +129,22 @@ fun WelcomeScreen(
         darkScrimAlpha = 0.62f,
         lightScrimAlpha = 0.14f
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .displayCutoutPadding()
                 .statusBarsPadding()
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
+            val isCompact = maxHeight < 700.dp
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 540.dp)
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = if (maxWidth < 360.dp) 14.dp else 20.dp, vertical = if (isCompact) 10.dp else 14.dp),
+                verticalArrangement = if (isCompact) Arrangement.spacedBy(12.dp) else Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Top Bar: Collection badge + Guide shortcut
@@ -497,6 +502,7 @@ fun OnboardingCarouselScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .displayCutoutPadding()
                 .statusBarsPadding()
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center

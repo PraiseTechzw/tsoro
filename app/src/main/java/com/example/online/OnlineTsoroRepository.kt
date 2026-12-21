@@ -265,7 +265,7 @@ class OnlineTsoroRepository(
                     result = resultScore
                 )
                 val sameSeason = existing?.seasonId == seasonId
-                val nextSeasonPoints = (if (sameSeason) existing?.seasonPoints ?: 0L else 0L) +
+                val nextSeasonPoints = (if (sameSeason) existing.seasonPoints else 0L) +
                     if (updateLeaderboard) computed.seasonPointsEarned.toLong() else 0L
 
                 val matchPayload = mutableMapOf<String, Any>(

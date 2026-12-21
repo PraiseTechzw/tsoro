@@ -214,17 +214,22 @@ class Phase3EngineRulesAndAiTest {
             // Missing node 23 completes inner mill (22, 23, 16)
             this[0] = PlayerSide.TWO
             this[8] = PlayerSide.TWO
+            // Block inner-ring fork squares (17 and 20) so node 23 is uniquely optimal at every search depth
+            this[17] = PlayerSide.TWO
+            this[20] = PlayerSide.TWO
         }
         val state = YemutwelveState(
             board = board,
             currentPlayer = PlayerSide.ONE,
             p1Placed = 2,
-            p2Placed = 2,
+            p2Placed = 4,
             phase = YemutwelvePhase.PLACEMENT,
-            rules = YemutwelveRules(piecesPerPlayer = 12, includeDiagonals = true)
+            rules = YemutwelveRules(piecesPerPlayer = 12, includeDiagonals = false)
         )
         val move = YemutwelveAi.chooseMove(state, CollectionDifficulty.EXPERT, timeBudgetNs = 200_000_000L)
         assertEquals(YemutwelveMove.Place(23), move)
+        val moveDeep = YemutwelveAi.chooseMove(state, CollectionDifficulty.EXPERT, timeBudgetNs = 2_000_000_000L)
+        assertEquals(YemutwelveMove.Place(23), moveDeep)
 
         val afterMill = YemutwelveEngine.applyMove(state, move!!)
         assertTrue(afterMill.pendingCapture)

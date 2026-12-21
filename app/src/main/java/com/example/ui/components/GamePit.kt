@@ -223,17 +223,7 @@ fun GamePit(
                     )
                 }
                 .clip(CircleShape)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF2B1C12),
-                            Color(0xFF1A100A),
-                            Color(0xFF0D0704)
-                        ),
-                        center = Offset(0.62f * 100f, 0.62f * 100f),
-                        radius = 120f
-                    )
-                )
+                .background(Color(0xFF1A100A))
                 .drawWithContent {
                     val w = size.width
                     val h = size.height
@@ -358,8 +348,10 @@ fun GamePit(
             contentAlignment = Alignment.Center
         ) {
             val visibleStones = stoneCount.coerceAtMost(9)
-            val radiusPx = constraints.maxWidth.coerceAtMost(constraints.maxHeight) * 0.255f
-            val pebbleDp = (constraints.maxWidth.coerceAtMost(constraints.maxHeight) * 0.12f)
+            val minSidePx = constraints.maxWidth.coerceAtMost(constraints.maxHeight)
+            val minSideDp = maxWidth.coerceAtMost(maxHeight)
+            val radiusPx = minSidePx * 0.255f
+            val pebbleDp = (minSideDp.value * 0.23f)
                 .coerceIn(7.5f, 13.5f).dp
 
             if (visibleStones > 0) {
