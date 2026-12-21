@@ -2,6 +2,9 @@ name: Release APK/AAB & Play Store
 
 on:
   push:
+    branches:
+      - main
+      - master
     tags:
       - "v*"
   workflow_dispatch:
@@ -72,7 +75,7 @@ jobs:
               VER="v${RAW_INPUT}"
             fi
           else
-            VER="v${APP_VER}-run.${GITHUB_RUN_NUMBER}"
+            VER="v${APP_VER}.${GITHUB_RUN_NUMBER}"
           fi
           SAFE_VER=$(echo "$VER" | tr -cd 'A-Za-z0-9._-')
           if [[ "$SAFE_VER" == *-* ]] || [ "$INPUT_PRERELEASE" = "true" ]; then
