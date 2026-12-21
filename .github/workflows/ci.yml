@@ -50,6 +50,15 @@ jobs:
             yes | "$SDK_MANAGER" --licenses >/dev/null || true
           fi
 
+      - name: Restore google-services.json (if provided via secret)
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 --decode > app/google-services.json
+            echo "Restored app/google-services.json from secret."
+          fi
+
       - name: Run JVM unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 

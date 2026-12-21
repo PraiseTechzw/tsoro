@@ -1,6 +1,7 @@
 package com.example.core.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,6 +10,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -261,14 +264,25 @@ fun PlayerProfileBanner(
         ),
         label = "turn_dot_scale"
     )
+    val activeScale by animateFloatAsState(
+        targetValue = if (isActive) 1.018f else 0.99f,
+        animationSpec = spring(stiffness = 460f, dampingRatio = 0.72f),
+        label = "banner_active_scale"
+    )
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "P"
 
     NeumorphicBox(
-        isInset = isActive,
-        cornerRadius = 16.dp,
-        elevation = if (isActive) 1.dp else 2.dp,
-        accentBorderColor = if (isActive) accentColor.copy(alpha = 0.90f) else null,
-        modifier = modifier.fillMaxWidth()
+        isInset = !isActive,
+        cornerRadius = 18.dp,
+        elevation = if (isActive) 5.dp else 1.dp,
+        accentBorderColor = if (isActive) accentColor.copy(alpha = 0.92f) else null,
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = activeScale
+                scaleY = activeScale
+                alpha = if (isActive) 1f else 0.86f
+            }
     ) {
         Row(
             modifier = Modifier
@@ -945,10 +959,10 @@ fun GameResultDialog(
         MatchOutcome.LOSS -> neu.terracotta
         MatchOutcome.DRAW -> neu.amberGlow
     }
-    val outcomeIcon = when (outcome) {
-        MatchOutcome.WIN -> Icons.Rounded.EmojiEvents
-        MatchOutcome.LOSS -> Icons.Rounded.Shield
-        MatchOutcome.DRAW -> Icons.Rounded.Balance
+    val stickerKind = when (outcome) {
+        MatchOutcome.WIN -> StickerKind.VICTORY_TROPHY
+        MatchOutcome.LOSS -> StickerKind.SHIELD_RETRY
+        MatchOutcome.DRAW -> StickerKind.DRAW_BALANCE
     }
     val outcomeTag = when (outcome) {
         MatchOutcome.WIN -> "MATCH COMPLETE · VICTORY"
@@ -957,11 +971,22 @@ fun GameResultDialog(
     }
     val pulse = rememberInfiniteTransition(label = "result_trophy")
     val scale by pulse.animateFloat(
-        initialValue = if (outcome == MatchOutcome.WIN) 0.94f else 0.98f,
+        initialValue = if (outcome == MatchOutcome.WIN) 0.96f else 0.98f,
         targetValue = if (outcome == MatchOutcome.WIN) 1.07f else 1.02f,
         animationSpec = infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "trophy_scale"
     )
+    val tilt by pulse.animateFloat(
+        initialValue = if (outcome == MatchOutcome.WIN) -4f else -1f,
+        targetValue = if (outcome == MatchOutcome.WIN) 4f else 1f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "trophy_tilt"
+    )
+    val dialogPop = remember { Animatable(0.86f) }
+    val dialogAlpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { dialogAlpha.animateTo(1f, tween(220)) }
+    LaunchedEffect(Unit) { dialogPop.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 360f)) }
+
     val resolvedStars = masteryStars ?: when (outcome) {
         MatchOutcome.WIN -> 3
         MatchOutcome.DRAW -> 2
@@ -979,13 +1004,18 @@ fun GameResultDialog(
             contentAlignment = Alignment.Center
         ) {
             NeumorphicBox(
-                cornerRadius = 26.dp,
-                elevation = 12.dp,
-                accentBorderColor = accent.copy(alpha = 0.4f),
+                cornerRadius = 28.dp,
+                elevation = 14.dp,
+                accentBorderColor = accent.copy(alpha = 0.48f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 420.dp)
                     .heightIn(max = 660.dp)
+                    .graphicsLayer {
+                        scaleX = dialogPop.value
+                        scaleY = dialogPop.value
+                        alpha = dialogAlpha.value
+                    }
                     .testTag("shared_result_dialog")
             ) {
                 Column(
@@ -1002,24 +1032,15 @@ fun GameResultDialog(
                         color = accent,
                         textAlign = TextAlign.Center
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(62.dp)
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            }
-                            .clip(CircleShape)
-                            .background(accent.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = outcomeIcon,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
+                    TsoroStickerBadge(
+                        kind = stickerKind,
+                        size = 76.dp,
+                        tiltDegrees = tilt,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    )
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
@@ -1039,6 +1060,7 @@ fun GameResultDialog(
                         color = neu.mutedInk,
                         textAlign = TextAlign.Center
                     )
+                    HeritageChevronDivider(color = accent.copy(alpha = 0.28f))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)

@@ -52,6 +52,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.components.HeritageChevronDivider
+import com.example.core.components.OutcomeProportionalBar
+import com.example.core.components.StickerKind
+import com.example.core.components.TsoroStickerBadge
+import com.example.core.components.WinRateDonutGauge
 import com.example.core.models.CollectionPreferencesSnapshot
 import com.example.core.models.GameId
 import com.example.core.models.GameStatsRecord
@@ -197,12 +202,12 @@ fun StatsScreen(
         contentPadding = PaddingValues(start = TsoroSpacing.lg, end = TsoroSpacing.lg, top = TsoroSpacing.sm, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(TsoroSpacing.md)
     ) {
-        // 1. Lifetime Overview Card
+        // 1. Lifetime Overview Card with animated Win-Rate Donut Gauge & Crafted Stickers
         item {
             NeumorphicBox(
-                cornerRadius = TsoroRadius.card,
-                elevation = 2.dp,
-                accentBorderColor = neu.border,
+                cornerRadius = TsoroRadius.card + 2.dp,
+                elevation = 6.dp,
+                accentBorderColor = neu.amberGlow.copy(alpha = 0.28f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("stats_lifetime_card")
@@ -216,19 +221,30 @@ fun StatsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = collection.selectedPlayerName,
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = neu.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            TsoroStickerBadge(
+                                kind = if (bestStreak >= 3) StickerKind.STREAK_FLAME else StickerKind.VICTORY_TROPHY,
+                                size = 46.dp,
+                                tiltDegrees = -4f
                             )
-                            Text(
-                                text = "Lifetime across all 4 traditional games",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = neu.mutedInk
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = collection.selectedPlayerName.ifBlank { "Player" },
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = neu.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Lifetime across all 4 traditional games",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = neu.mutedInk
+                                )
+                            }
                         }
                         if (totalPlayed > 0 || collection.recentHistory.isNotEmpty()) {
                             NeumorphicButton(
@@ -261,28 +277,63 @@ fun StatsScreen(
                         }
                     }
 
+                    HeritageChevronDivider(color = neu.amberGlow.copy(alpha = 0.25f))
+
+                    // Hero Donut Gauge + 2x2 sculpted metric wells
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StatMetric("Completed", totalPlayed.toString(), neu.ink)
-                        StatMetric("Win Rate", lifetimeWinRateLabel, neu.terracotta, "stats_lifetime_win_rate")
-                        StatMetric("Best Streak", bestStreak.toString(), neu.amberGlow)
-                        StatMetric("Unfinished", unfinishedCount.toString(), neu.mutedInk)
+                        WinRateDonutGauge(
+                            won = totalWon,
+                            lost = totalLost,
+                            drawn = totalDrawn,
+                            winRateLabel = lifetimeWinRateLabel,
+                            size = 98.dp,
+                            modifier = Modifier.testTag("stats_lifetime_win_rate")
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                StatMetricWell("Completed", totalPlayed.toString(), neu.ink, Modifier.weight(1f))
+                                StatMetricWell("Best Streak", bestStreak.toString(), neu.amberGlow, Modifier.weight(1f))
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                StatMetricWell("Win Rate", lifetimeWinRateLabel, neu.emerald, Modifier.weight(1f))
+                                StatMetricWell("Unfinished", unfinishedCount.toString(), neu.mutedInk, Modifier.weight(1f))
+                            }
+                        }
                     }
 
-                    // Outcome separation bar
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(TsoroRadius.button))
-                            .background(neu.recessedSurface)
-                            .padding(vertical = 8.dp, horizontal = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        OutcomeCounter("Wins", totalWon, neu.emerald)
-                        OutcomeCounter("Losses", totalLost, neu.terracotta)
-                        OutcomeCounter("Draws", totalDrawn, neu.amberGlow)
+                    // Segmented proportional bar + counters
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutcomeProportionalBar(
+                            won = totalWon,
+                            drawn = totalDrawn,
+                            lost = totalLost,
+                            height = 9.dp
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(TsoroRadius.button))
+                                .background(neu.recessedSurface.copy(alpha = 0.72f))
+                                .padding(vertical = 7.dp, horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            OutcomeCounter("Wins", totalWon, neu.emerald)
+                            OutcomeCounter("Draws", totalDrawn, neu.amberGlow)
+                            OutcomeCounter("Losses", totalLost, neu.terracotta)
+                        }
                     }
                 }
             }
@@ -493,41 +544,62 @@ private fun PerGameStatsCard(
     modifier: Modifier = Modifier
 ) {
     val neu = LocalNeumorphicColors.current
+    val stickerTilt = when (game) {
+        GameId.TSORO_FOUR_ROW -> -5f
+        GameId.DRAFT -> 4f
+        GameId.YEMATATU -> -3f
+        GameId.YEMUTWELVE -> 5f
+    }
     NeumorphicBox(
-        isInset = true,
-        cornerRadius = TsoroRadius.cardSmall,
-        accentBorderColor = if (hasUnfinishedMatch) neu.amberGlow.copy(alpha = 0.5f) else neu.border.copy(alpha = 0.7f),
+        cornerRadius = TsoroRadius.cardSmall + 2.dp,
+        elevation = 4.dp,
+        accentBorderColor = if (hasUnfinishedMatch) neu.amberGlow.copy(alpha = 0.58f) else null,
         modifier = modifier.testTag("stats_game_card_${game.id}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = TsoroSpacing.md, vertical = TsoroSpacing.sm + 2.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(horizontal = TsoroSpacing.md, vertical = TsoroSpacing.sm + 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                TsoroStickerBadge(
+                    kind = StickerKind.forGame(game),
+                    size = 38.dp,
+                    tiltDegrees = stickerTilt
+                )
+                Text(
+                    text = record.winRateLabel,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = if (record.gamesPlayed == 0) neu.mutedInk else neu.emerald
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = game.shortTitle,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = neu.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = record.winRateLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = if (record.gamesPlayed == 0) neu.mutedInk else neu.emerald
+                    text = "${record.gamesWon}W · ${record.gamesDrawn}D · ${record.gamesLost}L",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = neu.mutedInk
                 )
             }
-            Text(
-                text = "${record.gamesWon}W · ${record.gamesLost}L · ${record.gamesDrawn}D",
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                color = neu.mutedInk
+            OutcomeProportionalBar(
+                won = record.gamesWon,
+                drawn = record.gamesDrawn,
+                lost = record.gamesLost,
+                height = 5.dp
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -602,10 +674,15 @@ private fun MatchHistoryRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = TsoroSpacing.md, end = 4.dp, top = TsoroSpacing.xs + 2.dp, bottom = TsoroSpacing.xs + 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(start = TsoroSpacing.sm + 2.dp, end = 4.dp, top = TsoroSpacing.xs + 4.dp, bottom = TsoroSpacing.xs + 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val matchedGame = GameId.entries.firstOrNull { it.id == entry.gameId }
+                TsoroStickerBadge(
+                    kind = matchedGame?.let(StickerKind::forGame) ?: StickerKind.TSORO_PIT,
+                    size = 34.dp
+                )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -625,7 +702,6 @@ private fun MatchHistoryRow(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.size(6.dp))
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
@@ -710,25 +786,40 @@ private fun FilterChipButton(
 }
 
 @Composable
-private fun StatMetric(label: String, value: String, color: Color, tag: String? = null) {
+private fun StatMetricWell(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
     val neu = LocalNeumorphicColors.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = if (tag != null) Modifier.testTag(tag) else Modifier
+    NeumorphicBox(
+        isInset = true,
+        cornerRadius = 14.dp,
+        modifier = modifier
     ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
-                fontFeatureSettings = "tnum"
-            ),
-            color = color
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = neu.mutedInk
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = color,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = neu.mutedInk,
+                maxLines = 1
+            )
+        }
     }
 }
 

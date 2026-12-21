@@ -6,8 +6,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -1046,14 +1048,23 @@ private fun TsoroPlayerBanner(
         ),
         label = "tsoro_turn_dot_scale"
     )
+    val activeScale by animateFloatAsState(
+        targetValue = if (isActive) 1.018f else 0.99f,
+        animationSpec = spring(stiffness = 460f, dampingRatio = 0.72f),
+        label = "tsoro_banner_active_scale"
+    )
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "P"
 
     NeumorphicBox(
-        isInset = isActive,
+        isInset = !isActive,
         cornerRadius = 18.dp,
-        elevation = if (isActive) 3.dp else 6.dp,
-        accentBorderColor = if (isActive) accentColor.copy(alpha = 0.88f) else null,
-        modifier = modifier
+        elevation = if (isActive) 6.dp else 1.dp,
+        accentBorderColor = if (isActive) accentColor.copy(alpha = 0.92f) else null,
+        modifier = modifier.graphicsLayer {
+            scaleX = activeScale
+            scaleY = activeScale
+            alpha = if (isActive) 1f else 0.86f
+        }
     ) {
         Row(
             modifier = Modifier

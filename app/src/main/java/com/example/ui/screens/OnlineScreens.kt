@@ -2,13 +2,16 @@ package com.example.ui.screens
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,15 +35,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
@@ -99,6 +104,11 @@ import com.example.ui.components.HeritageSearchBar
 import com.example.ui.components.NeumorphicBox
 import com.example.ui.components.NeumorphicButton
 import com.example.ui.components.SheetActionItem
+import com.example.R
+import com.example.core.components.ArenaBackdrop
+import com.example.core.components.GoogleGLogo
+import com.example.core.components.HeritageChevronDivider
+import com.example.core.components.TsoroCrestLogo
 import com.example.ui.theme.LocalNeumorphicColors
 import com.google.firebase.auth.FirebaseUser
 
@@ -118,6 +128,15 @@ fun OnlineAuthGateScreen(
     var isSigningIn by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
 
+    val modalScale = remember { Animatable(0.92f) }
+    val modalAlpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        modalAlpha.animateTo(1f, animationSpec = tween(220))
+    }
+    LaunchedEffect(Unit) {
+        modalScale.animateTo(1f, animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f))
+    }
+
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
             context = context,
@@ -133,87 +152,125 @@ fun OnlineAuthGateScreen(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(neu.surface)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center
+    ArenaBackdrop(
+        drawableRes = R.drawable.img_arena_sand,
+        darkScrimAlpha = 0.72f,
+        lightScrimAlpha = 0.34f
     ) {
-        Column(
+        // Subtle modal overlay dim for elevated focus
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 520.dp)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .background(Color.Black.copy(alpha = if (neu.isDark) 0.42f else 0.28f))
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                NeumorphicButton(
-                    onClick = onBack,
-                    cornerRadius = 16.dp,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("online_auth_back_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back to menu",
-                        tint = neu.ink
-                    )
-                }
-            }
-
             NeumorphicBox(
-                cornerRadius = 28.dp,
-                elevation = 10.dp,
-                modifier = Modifier.fillMaxWidth()
+                cornerRadius = 30.dp,
+                elevation = 14.dp,
+                accentBorderColor = neu.amberGlow.copy(alpha = 0.42f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 440.dp)
+                    .graphicsLayer {
+                        scaleX = modalScale.value
+                        scaleY = modalScale.value
+                        alpha = modalAlpha.value
+                    }
+                    .testTag("online_auth_modal")
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 22.dp, vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(neu.terracotta.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
+                    // Modal top row: badge + close button
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Public,
-                            contentDescription = null,
-                            tint = neu.terracotta,
-                            modifier = Modifier.size(34.dp)
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(neu.emerald.copy(alpha = 0.14f))
+                                .border(1.dp, neu.emerald.copy(alpha = 0.4f), CircleShape)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "ONLINE ARENA",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.8.sp
+                                ),
+                                color = neu.emerald
+                            )
+                        }
+                        NeumorphicButton(
+                            onClick = onBack,
+                            cornerRadius = 14.dp,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("online_auth_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close online sign-in",
+                                tint = neu.ink,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    // Handcrafted Tsoro crest medallion
+                    TsoroCrestLogo(size = 84.dp)
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Play Tsoro Online",
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = neu.ink,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Challenge friends or ranked opponents worldwide with server-verified moves.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = neu.mutedInk,
+                            textAlign = TextAlign.Center
                         )
                     }
 
-                    Text(
-                        text = "Online Multiplayer",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = neu.ink,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "Sign in with Google to host live Tsoro rooms, invite friends with a 6-character code, join public lobbies, and save your match history. Offline play always works without signing in.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = neu.mutedInk,
-                        textAlign = TextAlign.Center
-                    )
+                    HeritageChevronDivider(color = neu.amberGlow.copy(alpha = 0.36f))
+
+                    // 3 concise multiplayer benefit pills
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AuthBenefitPill(Icons.Rounded.Lock, "Room Codes", neu.terracotta, Modifier.weight(1f))
+                        AuthBenefitPill(Icons.Rounded.Groups, "Live Lobbies", neu.emerald, Modifier.weight(1f))
+                        AuthBenefitPill(Icons.Rounded.VerifiedUser, "Verified Elo", neu.amberGlow, Modifier.weight(1f))
+                    }
 
                     if (authError != null) {
                         NeumorphicBox(
                             isInset = true,
                             cornerRadius = 14.dp,
+                            accentBorderColor = neu.danger.copy(alpha = 0.45f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = authError.orEmpty(),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = neu.terracotta,
+                                color = neu.danger,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -223,11 +280,24 @@ fun OnlineAuthGateScreen(
                     }
 
                     if (isChecking || isSigningIn) {
-                        CircularProgressIndicator(
-                            color = neu.terracotta,
-                            modifier = Modifier.size(32.dp)
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                color = neu.emerald,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Text(
+                                text = if (isChecking) "Checking saved session…" else "Connecting with Google…",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = neu.mutedInk
+                            )
+                        }
                     } else {
+                        // Official Sign in with Google button (authentic white surface + 4-color Google G logo)
                         NeumorphicButton(
                             onClick = {
                                 authError = null
@@ -249,27 +319,28 @@ fun OnlineAuthGateScreen(
                                     scope = scope
                                 )
                             },
-                            cornerRadius = 18.dp,
-                            surfaceColor = neu.terracotta,
+                            cornerRadius = 28.dp,
+                            elevation = 4.dp,
+                            surfaceColor = Color.White,
+                            accentBorderColor = Color(0xFFDADCE0),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(56.dp)
+                                .height(54.dp)
                                 .testTag("google_sign_in_button")
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Login,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                                GoogleGLogo(size = 22.dp)
                                 Text(
                                     text = "Sign in with Google",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.1.sp
+                                    ),
+                                    color = Color(0xFF1F1F1F)
                                 )
                             }
                         }
@@ -277,7 +348,7 @@ fun OnlineAuthGateScreen(
 
                     NeumorphicButton(
                         onClick = onBack,
-                        cornerRadius = 16.dp,
+                        cornerRadius = 18.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -285,14 +356,55 @@ fun OnlineAuthGateScreen(
                     ) {
                         Text(
                             text = "Play Offline Instead",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = neu.ink
                         )
                     }
+
+                    Text(
+                        text = "Offline AI & Pass-and-Play always work with no account required.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = neu.mutedInk,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(12.dp))
+@Composable
+private fun AuthBenefitPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val neu = LocalNeumorphicColors.current
+    NeumorphicBox(
+        isInset = true,
+        cornerRadius = 14.dp,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 9.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                color = neu.ink,
+                maxLines = 1
+            )
         }
     }
 }

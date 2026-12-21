@@ -17,6 +17,7 @@ Configure these under **Repository → Settings → Secrets and variables → Ac
 | `KEY_PASSWORD` | Signed APK / AAB | Signing key password |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Play Store Upload | Google Play Console API service account JSON with release permissions |
 | `ADMOB_APP_ID` / `ADMOB_BANNER_ID` / `ADMOB_REWARDED_ID` / `ADMOB_INTERSTITIAL_ID` | Optional | Production AdMob IDs (defaults to Google test IDs if omitted) |
+| `GOOGLE_SERVICES_JSON_BASE64` | Optional (Firebase / Google Sign-In) | Base64-encoded `app/google-services.json` (`base64 -w 0 app/google-services.json`) if excluded from Git. Builds still succeed without it, though Google Sign-In and Firebase require it at runtime. |
 
 > If signing secrets are absent, `release.yml` automatically restores the debug keystore, builds an installable debug-signed fallback APK (`tsoro-<tag>-debug-signed.apk`), generates `SHA256SUMS.txt`, and still publishes the GitHub Release cleanly.
 
