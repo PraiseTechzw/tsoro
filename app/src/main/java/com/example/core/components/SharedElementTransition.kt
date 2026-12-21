@@ -12,7 +12,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
 import kotlin.math.max
 
 /**
@@ -136,18 +134,15 @@ fun SharedElementTransition(
 object ScreenTransitions {
     /** Slide up from bottom + fade in (used for modals and bottom sheets). */
     fun enter(): EnterTransition =
-        (slideInVertically { it / 2f } + fadeIn(tween(220)))
-            .togetherWith(scaleIn(initialScale = 0.94f, animationSpec = tween(220)))
+        slideInVertically { it / 2 } + fadeIn(tween(220)) + scaleIn(initialScale = 0.94f, animationSpec = tween(220))
 
     /** Slide down to bottom + fade out (used for modals and bottom sheets). */
     fun exit(): ExitTransition =
-        (slideOutVertically { it / 2f } + fadeOut(tween(180)))
-            .togetherWith(scaleOut(targetScale = 0.94f, animationSpec = tween(180)))
+        slideOutVertically { it / 2 } + fadeOut(tween(180)) + scaleOut(targetScale = 0.94f, animationSpec = tween(180))
 
     /** Horizontal slide between sibling screens (hub → game, etc.). */
     fun slideHorizontal(): EnterTransition =
-        (slideInVertically { 0f } + fadeIn(tween(280)))
-            .togetherWith(scaleIn(initialScale = 0.96f, animationSpec = tween(280)))
+        slideInVertically { 0 } + fadeIn(tween(280)) + scaleIn(initialScale = 0.96f, animationSpec = tween(280))
 }
 
 /**
