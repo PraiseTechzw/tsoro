@@ -823,7 +823,33 @@ fun TactileDiscPiece(
             drawCircle(crownHighlight, bodyR * 0.055f, Offset(center.x - cw * 1.02f, cy - ch * 0.44f))
             drawCircle(crownHighlight, bodyR * 0.055f, Offset(center.x + cw * 1.02f, cy - ch * 0.44f))
         } else {
-            drawDiscBody(yCenter = center.y - bodyR * 0.04f, discRadius = bodyR, isUpperKingDisc = false)
+            val yCenter = center.y - bodyR * 0.04f
+            drawDiscBody(yCenter = yCenter, discRadius = bodyR, isUpperKingDisc = false)
+
+            // Subtle carved crown emblem matching the turned wooden Draft thumbnail pieces
+            val cw = bodyR * 0.40f
+            val ch = bodyR * 0.24f
+            val cy = yCenter - bodyR * 0.02f
+            val etchedCrown = Path().apply {
+                moveTo(center.x - cw, cy + ch * 0.58f)
+                lineTo(center.x - cw * 1.04f, cy - ch * 0.42f)
+                lineTo(center.x - cw * 0.38f, cy + ch * 0.06f)
+                lineTo(center.x, cy - ch * 0.72f)
+                lineTo(center.x + cw * 0.38f, cy + ch * 0.06f)
+                lineTo(center.x + cw * 1.04f, cy - ch * 0.42f)
+                lineTo(center.x + cw, cy + ch * 0.58f)
+                close()
+            }
+            drawPath(
+                path = etchedCrown,
+                color = deepestTone.copy(alpha = 0.58f),
+                style = Stroke(width = bodyR * 0.075f, join = StrokeJoin.Round)
+            )
+            drawPath(
+                path = etchedCrown,
+                color = lighterTone.copy(alpha = 0.28f),
+                style = Stroke(width = bodyR * 0.03f, join = StrokeJoin.Round)
+            )
         }
     }
 }

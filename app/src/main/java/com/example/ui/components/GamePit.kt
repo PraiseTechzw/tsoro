@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -203,63 +204,67 @@ fun GamePit(
             .then(interactionModifier),
         contentAlignment = Alignment.Center
     ) {
-        // Concave carved stone/wood well with layered bevel & inner ambient cavity
+        // Deeply turned circular mukwa hardwood bowl matching the carved Tsoro board thumbnail
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(2.dp)
+                .padding(1.5.dp)
                 .drawBehind {
-                    val cr = CornerRadius(size.minDimension * 0.34f, size.minDimension * 0.34f)
-                    // Raised outer rim highlight catchlight
-                    drawRoundRect(
-                        color = neu.lightShadow.copy(alpha = if (neu.isDark) 0.14f else 0.62f),
-                        topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
-                        size = size,
-                        cornerRadius = cr
+                    // Subtle carved outer lip highlight & top-left shadow
+                    drawCircle(
+                        color = Color(0xFFFFDEAA).copy(alpha = 0.16f),
+                        radius = size.minDimension * 0.495f,
+                        center = Offset(size.width * 0.5f + 0.8.dp.toPx(), size.height * 0.5f + 0.9.dp.toPx())
                     )
-                    // Subtle top-left rim shadow carving the lip
-                    drawRoundRect(
-                        color = neu.darkShadow.copy(alpha = if (neu.isDark) 0.55f else 0.22f),
-                        topLeft = Offset((-0.8).dp.toPx(), (-0.8).dp.toPx()),
-                        size = size,
-                        cornerRadius = cr
+                    drawCircle(
+                        color = Color(0xFF0A0401).copy(alpha = 0.72f),
+                        radius = size.minDimension * 0.495f,
+                        center = Offset(size.width * 0.5f - 0.6.dp.toPx(), size.height * 0.5f - 0.6.dp.toPx())
                     )
                 }
-                .clip(RoundedCornerShape(percent = 34))
+                .clip(CircleShape)
                 .background(
-                    brush = Brush.linearGradient(
+                    brush = Brush.radialGradient(
                         colors = listOf(
-                            neu.darkShadow.copy(alpha = if (neu.isDark) 0.72f else 0.52f),
-                            neu.recessedSurface,
-                            neu.lightShadow.copy(alpha = if (neu.isDark) 0.12f else 0.34f)
+                            Color(0xFF2B1C12),
+                            Color(0xFF1A100A),
+                            Color(0xFF0D0704)
                         ),
-                        start = Offset(0f, 0f),
-                        end = Offset(180f, 180f)
+                        center = Offset(0.62f * 100f, 0.62f * 100f),
+                        radius = 120f
                     )
                 )
                 .drawWithContent {
                     val w = size.width
                     val h = size.height
                     val center = Offset(w * 0.5f, h * 0.5f)
-                    val cr = CornerRadius(size.minDimension * 0.34f, size.minDimension * 0.34f)
+                    val cr = CornerRadius(size.minDimension * 0.5f, size.minDimension * 0.5f)
+                    val r = size.minDimension * 0.49f
 
-                    // Deep carved bowl ambient occlusion & soft lit inner floor
+                    // Deep concave turned wood bowl shading with warm inner bounce wall
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                neu.lightShadow.copy(alpha = if (neu.isDark) 0.06f else 0.22f),
-                                Color.Black.copy(alpha = if (neu.isDark) 0.22f else 0.08f),
-                                Color.Black.copy(alpha = if (neu.isDark) 0.44f else 0.22f)
+                                Color(0xFF472F1E).copy(alpha = 0.55f),
+                                Color(0xFF22140B).copy(alpha = 0.86f),
+                                Color(0xFF0B0502).copy(alpha = 0.96f)
                             ),
-                            center = Offset(w * 0.54f, h * 0.56f),
-                            radius = size.minDimension * 0.56f
+                            center = Offset(w * 0.58f, h * 0.60f),
+                            radius = r * 1.15f
                         ),
-                        radius = size.minDimension * 0.56f,
+                        radius = r,
                         center = center
                     )
+                    // Subtle lathe tool groove rings inside the bowl
                     drawCircle(
-                        color = Color.Black.copy(alpha = if (neu.isDark) 0.20f else 0.09f),
-                        radius = size.minDimension * 0.32f,
+                        color = Color(0xFFFFD89E).copy(alpha = 0.08f),
+                        radius = r * 0.82f,
+                        center = center,
+                        style = Stroke(width = 0.8.dp.toPx())
+                    )
+                    drawCircle(
+                        color = Color.Black.copy(alpha = 0.36f),
+                        radius = r * 0.62f,
                         center = center,
                         style = Stroke(width = 1.dp.toPx())
                     )
@@ -290,34 +295,32 @@ fun GamePit(
 
                     drawContent()
 
-                    val bevelStroke = 2.4.dp.toPx()
+                    val bevelStroke = 2.6.dp.toPx()
 
-                    // Deep concave top-left inner shadow + bottom-right catchlight bevel
-                    drawRoundRect(
+                    // Deep concave top-left inner shadow + bottom-right warm catchlight lip
+                    drawCircle(
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                neu.darkShadow.copy(alpha = if (neu.isDark) 0.94f else 0.78f),
+                                Color(0xFF060201).copy(alpha = 0.94f),
                                 Color.Transparent,
-                                neu.lightShadow.copy(alpha = if (neu.isDark) 0.24f else 0.72f)
+                                Color(0xFFFFD89E).copy(alpha = 0.34f)
                             ),
                             start = Offset(0f, 0f),
                             end = Offset(w, h)
                         ),
-                        topLeft = Offset(bevelStroke * 0.5f, bevelStroke * 0.5f),
-                        size = Size(w - bevelStroke, h - bevelStroke),
-                        cornerRadius = cr,
+                        radius = r - bevelStroke * 0.5f,
+                        center = center,
                         style = Stroke(width = bevelStroke)
                     )
 
                     // Subtle rim indicator for playable pits on your turn
                     if (isPlayableNow && ringColor == Color.Transparent) {
-                        drawRoundRect(
-                            color = (if (flipCounterForTopPlayer) neu.terracotta else neu.emerald)
-                                .copy(alpha = if (neu.isDark) 0.26f else 0.20f),
-                            topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
-                            size = Size(w - 2.dp.toPx(), h - 2.dp.toPx()),
-                            cornerRadius = cr,
-                            style = Stroke(width = 1.dp.toPx())
+                        drawCircle(
+                            color = (if (flipCounterForTopPlayer) neu.terracotta else Color(0xFF53C282))
+                                .copy(alpha = 0.42f),
+                            radius = r - 1.2.dp.toPx(),
+                            center = center,
+                            style = Stroke(width = 1.2.dp.toPx())
                         )
                     }
 
@@ -344,11 +347,10 @@ fun GamePit(
 
                     if (ringColor != Color.Transparent) {
                         val alpha = if (isPreviewTarget) glowPulse else 0.94f
-                        drawRoundRect(
+                        drawCircle(
                             color = ringColor.copy(alpha = alpha),
-                            topLeft = Offset(1.4.dp.toPx(), 1.4.dp.toPx()),
-                            size = Size(w - 2.8.dp.toPx(), h - 2.8.dp.toPx()),
-                            cornerRadius = cr,
+                            radius = r - 1.6.dp.toPx(),
+                            center = center,
                             style = Stroke(width = 2.8.dp.toPx())
                         )
                     }

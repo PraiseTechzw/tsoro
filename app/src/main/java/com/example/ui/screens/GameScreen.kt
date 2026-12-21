@@ -77,7 +77,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.R
-import com.example.core.components.GameBoardContainer
+import com.example.core.components.ArenaBackdrop
+import com.example.core.components.CarvedWoodBoardFrame
 import com.example.core.components.GameResultDialog
 import com.example.core.components.ParticleBurstOverlay
 import com.example.core.models.MatchOutcome
@@ -173,10 +174,14 @@ fun GameScreen(
         stringResource(R.string.you_label)
     }
 
+    ArenaBackdrop(
+        drawableRes = R.drawable.img_arena_sand,
+        darkScrimAlpha = 0.62f,
+        lightScrimAlpha = 0.10f
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(neu.surface)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -299,13 +304,17 @@ fun GameScreen(
                         boardOriginInRoot.value = coords.positionInRoot()
                     }
             ) {
-                GameBoardContainer(
+                CarvedWoodBoardFrame(
+                    woodTextureRes = R.drawable.img_tex_mukwa_dark,
+                    showAfricanReliefBorder = true,
+                    framePadding = 16.dp,
+                    cornerRadius = 22.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 7.dp, vertical = 10.dp),
+                            .padding(horizontal = 6.dp, vertical = 9.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         // Opponent Zone (TOP two rows with subtle warm terracotta recess)
@@ -394,9 +403,9 @@ fun GameScreen(
                                     .background(
                                         Brush.horizontalGradient(
                                             listOf(
-                                                neu.recessedSurface,
-                                                neu.elevatedSurface.copy(alpha = 0.9f),
-                                                neu.recessedSurface
+                                                Color(0xFF1A0E07).copy(alpha = 0.90f),
+                                                Color(0xFF2D190C).copy(alpha = 0.94f),
+                                                Color(0xFF1A0E07).copy(alpha = 0.90f)
                                             )
                                         )
                                     )
@@ -407,7 +416,7 @@ fun GameScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Sync,
                                     contentDescription = "Counter-clockwise sowing direction",
-                                    tint = Color(0xFFD9A648),
+                                    tint = Color(0xFFE9B44C),
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
@@ -417,7 +426,7 @@ fun GameScreen(
                                         fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = 1.2.sp
                                     ),
-                                    color = if (neu.isDark) Color(0xFFE9CFA0) else Color(0xFF6B4423)
+                                    color = Color(0xFFF3D9A4)
                                 )
                             }
                             Box(
@@ -789,6 +798,7 @@ fun GameScreen(
             )
         }
     }
+    }
 }
 
 @Composable
@@ -1071,7 +1081,7 @@ private fun PitRow(
                 onTapMove = { onTapPit(player, loopIdx) },
                 modifier = Modifier
                     .weight(1f)
-                    .aspectRatio(0.92f)
+                    .aspectRatio(1f)
                     .onGloballyPositioned { coords ->
                         onPitPositioned(player, loopIdx, coords)
                     }

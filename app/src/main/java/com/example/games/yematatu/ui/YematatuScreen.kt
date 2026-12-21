@@ -64,9 +64,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
+import com.example.core.components.ArenaBackdrop
+import com.example.core.components.CarvedNaturalStonePiece
 import com.example.core.components.CollectionTopBar
 import com.example.core.components.DifficultySelector
-import com.example.core.components.GameBoardContainer
 import com.example.core.components.GameResultDialog
 import com.example.core.components.GameRulesDialog
 import com.example.core.components.MoveHistoryPanel
@@ -74,7 +81,6 @@ import com.example.core.components.NeumorphicToggleRow
 import com.example.core.components.ParticleBurstOverlay
 import com.example.core.components.PlayerProfileBanner
 import com.example.core.components.SharedGameActionBar
-import com.example.core.components.TactileDiscPiece
 import com.example.core.models.CollectionPlayMode
 import com.example.core.models.MatchOutcome
 import com.example.core.models.PlayerSide
@@ -201,10 +207,14 @@ fun YematatuScreen(
     val slabColor = if (neu.isDark) Color(0xFF28231E) else Color(0xFFE7DAC6)
     val grooveColor = if (neu.isDark) Color(0xFF171411) else Color(0xFFBBA88C)
 
+    ArenaBackdrop(
+        drawableRes = R.drawable.img_arena_sand,
+        darkScrimAlpha = 0.62f,
+        lightScrimAlpha = 0.08f
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(neu.surface)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -277,204 +287,278 @@ fun YematatuScreen(
                     }
                 }
 
-                GameBoardContainer(
+                // Solid beveled walnut triangular slab resting directly on sunlit rippled sand
+                val triangleShape = remember {
+                    GenericShape { size, _ ->
+                        val p0x = size.width * 0.50f
+                        val p0y = size.height * 0.03f
+                        val p4x = size.width * 0.02f
+                        val p4y = size.height * 0.96f
+                        val p6x = size.width * 0.98f
+                        val p6y = size.height * 0.96f
+                        moveTo(p0x, p0y)
+                        lineTo(p4x, p4y)
+                        lineTo(p6x, p6y)
+                        close()
+                    }
+                }
+
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1.04f)
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
                 ) {
-                    BoxWithConstraints(
+                    val wPx = with(density) { maxWidth.toPx() }
+                    val hPx = with(density) { maxHeight.toPx() }
+                    val touchPx = with(density) { 58.dp.toPx() }
+                    val glide = activeGlide
+
+                    // Soft grounded contact shadow cast by the wooden triangle onto the sand
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val sh = Path().apply {
+                            moveTo(size.width * 0.50f + 5.dp.toPx(), size.height * 0.05f + 10.dp.toPx())
+                            lineTo(size.width * 0.02f + 5.dp.toPx(), size.height * 0.97f + 10.dp.toPx())
+                            lineTo(size.width * 0.98f + 5.dp.toPx(), size.height * 0.97f + 10.dp.toPx())
+                            close()
+                        }
+                        drawPath(
+                            path = sh,
+                            color = Color(0xFF1A0C04).copy(alpha = 0.42f),
+                            style = Stroke(width = 12.dp.toPx(), join = StrokeJoin.Round)
+                        )
+                        drawPath(path = sh, color = Color(0xFF1A0C04).copy(alpha = 0.36f))
+                    }
+
+                    // Clipped solid walnut hardwood triangle slab
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(
-                                Brush.radialGradient(
-                                    listOf(slabColor, neu.surface)
-                                )
-                            )
-                            .padding(14.dp)
+                            .clip(triangleShape)
                     ) {
-                        val wPx = with(density) { maxWidth.toPx() }
-                        val hPx = with(density) { maxHeight.toPx() }
-                        val touchPx = with(density) { 58.dp.toPx() }
-                        val glide = activeGlide
+                        Image(
+                            painter = painterResource(id = R.drawable.img_tex_walnut_wood),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        // Natural bevel shading across the wood slab (warm top-left sun, deep lower edge)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            Color(0xFFFFE5B8).copy(alpha = 0.14f),
+                                            Color.Transparent,
+                                            Color(0xFF1E0D04).copy(alpha = 0.38f)
+                                        ),
+                                        start = Offset(0f, 0f),
+                                        end = Offset(wPx, hPx)
+                                    )
+                                )
+                        )
+                    }
 
-                        // Carved wooden triangle inlay, recessed grooves, last-move trail & winning beam
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            fun nodePos(idx: Int): Offset =
-                                Offset(size.width * yematatuNodeCoords[idx].first, size.height * yematatuNodeCoords[idx].second)
+                    // Chamfered wood rim, deeply routed dark grooves, last-move trail & winning beam
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        fun nodePos(idx: Int): Offset =
+                            Offset(size.width * yematatuNodeCoords[idx].first, size.height * yematatuNodeCoords[idx].second)
 
-                            val tri = Path().apply {
-                                val p0 = nodePos(0)
-                                val p4 = nodePos(4)
-                                val p6 = nodePos(6)
-                                moveTo(p0.x, p0.y - 26.dp.toPx())
-                                lineTo(p4.x - 28.dp.toPx(), p4.y + 22.dp.toPx())
-                                lineTo(p6.x + 28.dp.toPx(), p6.y + 22.dp.toPx())
-                                close()
-                            }
-                            drawPath(
-                                path = tri,
-                                color = if (neu.isDark) Color(0xFF1F1B17) else Color(0xFFDCC9AE),
-                                style = Stroke(width = 16.dp.toPx(), join = StrokeJoin.Round)
+                        val rimPath = Path().apply {
+                            moveTo(size.width * 0.50f, size.height * 0.03f)
+                            lineTo(size.width * 0.02f, size.height * 0.96f)
+                            lineTo(size.width * 0.98f, size.height * 0.96f)
+                            close()
+                        }
+                        drawPath(
+                            path = rimPath,
+                            brush = Brush.linearGradient(
+                                listOf(Color(0xFFFFDFAA).copy(alpha = 0.45f), Color(0xFF2B1306).copy(alpha = 0.72f))
+                            ),
+                            style = Stroke(width = 3.5.dp.toPx(), join = StrokeJoin.Round)
+                        )
+
+                        YematatuEngine.edges.forEach { (a, b) ->
+                            val start = nodePos(a)
+                            val end = nodePos(b)
+                            // Routed groove dark recess
+                            drawLine(
+                                color = Color(0xFF241005).copy(alpha = 0.85f),
+                                start = start,
+                                end = end,
+                                strokeWidth = 8.5.dp.toPx(),
+                                cap = StrokeCap.Round
                             )
-                            drawPath(
-                                path = tri,
-                                color = if (neu.isDark) Color(0xFF332C25).copy(alpha = 0.55f) else Color(0xFFF3E9D8).copy(alpha = 0.65f)
+                            // Warm highlight along lower lip of carved groove
+                            drawLine(
+                                color = Color(0xFFFFD89E).copy(alpha = 0.22f),
+                                start = start + Offset(0f, 2.dp.toPx()),
+                                end = end + Offset(0f, 2.dp.toPx()),
+                                strokeWidth = 1.4.dp.toPx(),
+                                cap = StrokeCap.Round
                             )
-                            drawPath(
-                                path = tri,
-                                color = Color(0xFFD99A2B).copy(alpha = if (neu.isDark) 0.42f else 0.52f),
-                                style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
+                            drawLine(
+                                color = Color(0xFF120702),
+                                start = start,
+                                end = end,
+                                strokeWidth = 4.dp.toPx(),
+                                cap = StrokeCap.Round
                             )
-
-                            YematatuEngine.edges.forEach { (a, b) ->
-                                val start = nodePos(a)
-                                val end = nodePos(b)
-                                drawLine(
-                                    color = grooveColor,
-                                    start = start,
-                                    end = end,
-                                    strokeWidth = 11.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = neu.ink.copy(alpha = if (neu.isDark) 0.42f else 0.54f),
-                                    start = start,
-                                    end = end,
-                                    strokeWidth = 3.5.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                            }
-
-                            lastMoveEdge?.let { (a, b) ->
-                                drawLine(
-                                    color = neu.amberGlow.copy(alpha = 0.55f),
-                                    start = nodePos(a),
-                                    end = nodePos(b),
-                                    strokeWidth = 3.5.dp.toPx(),
-                                    cap = StrokeCap.Round,
-                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-                                )
-                            }
-
-                            val winLine = game.winningLine
-                            if (winLine != null && winLine.size == 3) {
-                                val start = nodePos(winLine[0])
-                                val end = nodePos(winLine[2])
-                                drawLine(
-                                    color = neu.amberGlow.copy(alpha = winGlow * 0.45f),
-                                    start = start,
-                                    end = end,
-                                    strokeWidth = 22.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = Color(0xFFFFE599).copy(alpha = winGlow),
-                                    start = start,
-                                    end = end,
-                                    strokeWidth = 8.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                            }
                         }
 
-                        // 7 interactive carved nodes + pieces
-                        yematatuNodeCoords.forEachIndexed { idx, (fx, fy) ->
-                            val occupant = game.board[idx]
-                            val hideForGlide = glide != null && glide.to == idx && glideAnim.value < 0.99f
-                            val isSelected = state.selectedNode == idx
-                            val isDest = idx in state.legalDestinations
-                            val isWinNode = game.winningLine?.contains(idx) == true
-                            val isPlaceable = game.phase == YematatuPhase.PLACEMENT && occupant == null &&
-                                !state.isAiThinking && (state.mode != CollectionPlayMode.VS_AI || game.currentPlayer == PlayerSide.ONE)
-                            val popScale = if (idx == lastPlacedNode) placePopAnim.value else 1f
+                        lastMoveEdge?.let { (a, b) ->
+                            drawLine(
+                                color = neu.amberGlow.copy(alpha = 0.72f),
+                                start = nodePos(a),
+                                end = nodePos(b),
+                                strokeWidth = 3.5.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+                            )
+                        }
 
+                        val winLine = game.winningLine
+                        if (winLine != null && winLine.size == 3) {
+                            val start = nodePos(winLine[0])
+                            val end = nodePos(winLine[2])
+                            drawLine(
+                                color = neu.amberGlow.copy(alpha = winGlow * 0.50f),
+                                start = start,
+                                end = end,
+                                strokeWidth = 22.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = Color(0xFFFFE599).copy(alpha = winGlow),
+                                start = start,
+                                end = end,
+                                strokeWidth = 8.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
+
+                    // 7 interactive carved concave wood sockets + tumbled natural stone pieces
+                    yematatuNodeCoords.forEachIndexed { idx, (fx, fy) ->
+                        val occupant = game.board[idx]
+                        val hideForGlide = glide != null && glide.to == idx && glideAnim.value < 0.99f
+                        val isSelected = state.selectedNode == idx
+                        val isDest = idx in state.legalDestinations
+                        val isWinNode = game.winningLine?.contains(idx) == true
+                        val isPlaceable = game.phase == YematatuPhase.PLACEMENT && occupant == null &&
+                            !state.isAiThinking && (state.mode != CollectionPlayMode.VS_AI || game.currentPlayer == PlayerSide.ONE)
+                        val popScale = if (idx == lastPlacedNode) placePopAnim.value else 1f
+
+                        Box(
+                            modifier = Modifier
+                                .offset {
+                                    IntOffset(
+                                        (wPx * fx - touchPx / 2f).roundToInt(),
+                                        (hPx * fy - touchPx / 2f).roundToInt()
+                                    )
+                                }
+                                .size(58.dp)
+                                .clip(CircleShape)
+                                .testTag("yematatu_node_$idx")
+                                .semantics {
+                                    contentDescription = "${YematatuEngine.nodeLabels[idx]} point"
+                                }
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { onNodeTapped(idx) }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Cupped concave carved walnut node socket
                             Box(
                                 modifier = Modifier
-                                    .offset {
-                                        IntOffset(
-                                            (wPx * fx - touchPx / 2f).roundToInt(),
-                                            (hPx * fy - touchPx / 2f).roundToInt()
-                                        )
-                                    }
-                                    .size(58.dp)
+                                    .size(46.dp)
                                     .clip(CircleShape)
-                                    .testTag("yematatu_node_$idx")
-                                    .semantics {
-                                        contentDescription = "${YematatuEngine.nodeLabels[idx]} point"
-                                    }
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = { onNodeTapped(idx) }
+                                    .background(
+                                        Brush.radialGradient(
+                                            colors = listOf(
+                                                Color(0xFF472714),
+                                                Color(0xFF281408),
+                                                Color(0xFF140903)
+                                            ),
+                                            center = Offset(28f, 30f),
+                                            radius = 70f
+                                        )
+                                    )
+                                    .border(
+                                        width = when {
+                                            isWinNode || isSelected -> 2.4.dp
+                                            isDest -> 2.2.dp
+                                            isPlaceable -> 1.4.dp
+                                            else -> 1.dp
+                                        },
+                                        color = when {
+                                            isWinNode || isSelected -> neu.amberGlow
+                                            isDest -> Color(0xFF5DE096)
+                                            isPlaceable -> Color(0xFFFFE0A3).copy(alpha = 0.42f)
+                                            else -> Color(0xFF160903).copy(alpha = 0.72f)
+                                        },
+                                        shape = CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                NeumorphicBox(
-                                    isInset = true,
-                                    cornerRadius = 26.dp,
-                                    accentBorderColor = when {
-                                        isWinNode -> neu.amberGlow
-                                        isSelected -> neu.amberGlow
-                                        isDest -> neu.emerald
-                                        isPlaceable -> neu.emerald.copy(alpha = 0.28f)
-                                        else -> null
-                                    },
-                                    modifier = Modifier.size(46.dp)
-                                ) {
-                                    when {
-                                        occupant != null && !hideForGlide -> {
-                                            TactileDiscPiece(
-                                                color = if (occupant == PlayerSide.ONE) neu.emerald else neu.terracotta,
-                                                isSelected = isSelected || isWinNode,
-                                                elevatedScale = popScale,
-                                                size = 36.dp
-                                            )
-                                        }
-                                        isDest -> {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(20.dp)
-                                                    .graphicsLayer {
-                                                        scaleX = destPulse
-                                                        scaleY = destPulse
-                                                    }
-                                                    .clip(CircleShape)
-                                                    .background(neu.emerald.copy(alpha = 0.30f))
-                                                    .border(2.2.dp, neu.emerald, CircleShape)
-                                            )
-                                        }
+                                when {
+                                    occupant != null && !hideForGlide -> {
+                                        CarvedNaturalStonePiece(
+                                            isEmerald = occupant == PlayerSide.ONE,
+                                            isSelected = isSelected || isWinNode,
+                                            elevatedScale = popScale,
+                                            size = 38.dp,
+                                            seed = idx + 3
+                                        )
+                                    }
+                                    isDest -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .graphicsLayer {
+                                                    scaleX = destPulse
+                                                    scaleY = destPulse
+                                                }
+                                                .clip(CircleShape)
+                                                .background(Color(0xFF3CD17C).copy(alpha = 0.34f))
+                                                .border(2.2.dp, Color(0xFF7AF0A8), CircleShape)
+                                        )
                                     }
                                 }
                             }
                         }
+                    }
 
-                        // Smooth sliding / parabolic jumping piece overlay
-                        if (glide != null && glideAnim.value < 1f) {
-                            val t = glideAnim.value
-                            val (ax, ay) = yematatuNodeCoords[glide.from]
-                            val (bx, by) = yematatuNodeCoords[glide.to]
-                            val startX = wPx * ax
-                            val startY = hPx * ay
-                            val endX = wPx * bx
-                            val endY = hPx * by
-                            val arcLift = if (glide.isJump) sin(t * Math.PI).toFloat() * 44.dp.value * density.density else 0f
-                            val scaleBoost = 1f + sin(t * Math.PI).toFloat() * (if (glide.isJump) 0.24f else 0.12f)
-                            val discPx = with(density) { 36.dp.toPx() }
+                    // Smooth sliding / parabolic jumping stone overlay
+                    if (glide != null && glideAnim.value < 1f) {
+                        val t = glideAnim.value
+                        val (ax, ay) = yematatuNodeCoords[glide.from]
+                        val (bx, by) = yematatuNodeCoords[glide.to]
+                        val startX = wPx * ax
+                        val startY = hPx * ay
+                        val endX = wPx * bx
+                        val endY = hPx * by
+                        val arcLift = if (glide.isJump) sin(t * Math.PI).toFloat() * 44.dp.value * density.density else 0f
+                        val scaleBoost = 1f + sin(t * Math.PI).toFloat() * (if (glide.isJump) 0.24f else 0.12f)
+                        val discPx = with(density) { 38.dp.toPx() }
 
-                            Box(
-                                modifier = Modifier.offset {
-                                    IntOffset(
-                                        (startX + (endX - startX) * t - discPx / 2f).roundToInt(),
-                                        (startY + (endY - startY) * t - arcLift - discPx / 2f).roundToInt()
-                                    )
-                                }
-                            ) {
-                                TactileDiscPiece(
-                                    color = if (glide.player == PlayerSide.ONE) neu.emerald else neu.terracotta,
-                                    elevatedScale = scaleBoost,
-                                    size = 36.dp
+                        Box(
+                            modifier = Modifier.offset {
+                                IntOffset(
+                                    (startX + (endX - startX) * t - discPx / 2f).roundToInt(),
+                                    (startY + (endY - startY) * t - arcLift - discPx / 2f).roundToInt()
                                 )
                             }
+                        ) {
+                            CarvedNaturalStonePiece(
+                                isEmerald = glide.player == PlayerSide.ONE,
+                                elevatedScale = scaleBoost,
+                                size = 38.dp,
+                                seed = glide.to + 3
+                            )
                         }
                     }
                 }
@@ -676,5 +760,6 @@ fun YematatuScreen(
                 onBackToHub = onBackToHub
             )
         }
+    }
     }
 }

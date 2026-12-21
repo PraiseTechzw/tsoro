@@ -20,21 +20,26 @@ private data class PebblePalette(
 
 private fun paletteForStone(skin: StoneSkin, variantIndex: Int): PebblePalette {
     return when (skin) {
-        StoneSkin.SOAPSTONE -> when (variantIndex % 3) {
+        StoneSkin.SOAPSTONE -> when (variantIndex % 4) {
             0 -> PebblePalette(
-                highlight = Color(0xFFF3E2C7),
-                body = Color(0xFFC8A682),
-                shadowEdge = Color(0xFF7D5D3E)
+                highlight = Color(0xFFF7EEDB),
+                body = Color(0xFFD6C0A0),
+                shadowEdge = Color(0xFF7D6344)
             )
             1 -> PebblePalette(
-                highlight = Color(0xFFE99674),
-                body = Color(0xFFC85A32),
-                shadowEdge = Color(0xFF7B2E14)
+                highlight = Color(0xFFEF9268),
+                body = Color(0xFFC45228),
+                shadowEdge = Color(0xFF6B240C)
+            )
+            2 -> PebblePalette(
+                highlight = Color(0xFF69C58D),
+                body = Color(0xFF1F7A4D),
+                shadowEdge = Color(0xFF0A3A23)
             )
             else -> PebblePalette(
-                highlight = Color(0xFF6FAF80),
-                body = Color(0xFF2E6F40),
-                shadowEdge = Color(0xFF174022)
+                highlight = Color(0xFFBDB3A1),
+                body = Color(0xFF6E6557),
+                shadowEdge = Color(0xFF2D2820)
             )
         }
         StoneSkin.TIGERS_EYE -> when (variantIndex % 2) {
@@ -151,6 +156,18 @@ fun StonePebble(
                     width = ry * 0.14f,
                     cap = androidx.compose.ui.graphics.StrokeCap.Round
                 )
+            )
+
+            // Fine natural granite / mineral speckles for authentic tumbled riverstone look
+            drawCircle(
+                color = palette.shadowEdge.copy(alpha = 0.44f),
+                radius = ry * 0.09f,
+                center = Offset(center.x + rx * 0.28f, center.y + ry * 0.16f)
+            )
+            drawCircle(
+                color = palette.highlight.copy(alpha = 0.28f),
+                radius = ry * 0.075f,
+                center = Offset(center.x - rx * 0.16f, center.y + ry * 0.28f)
             )
 
             // Dual wet-riverstone specular highlights

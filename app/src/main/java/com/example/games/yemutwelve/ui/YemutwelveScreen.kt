@@ -62,9 +62,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.example.R
+import com.example.core.components.ArenaBackdrop
+import com.example.core.components.CarvedNaturalStonePiece
+import com.example.core.components.CarvedWoodBoardFrame
 import com.example.core.components.CollectionTopBar
 import com.example.core.components.DifficultySelector
-import com.example.core.components.GameBoardContainer
 import com.example.core.components.GameResultDialog
 import com.example.core.components.GameRulesDialog
 import com.example.core.components.MoveHistoryPanel
@@ -72,7 +75,6 @@ import com.example.core.components.NeumorphicToggleRow
 import com.example.core.components.ParticleBurstOverlay
 import com.example.core.components.PlayerProfileBanner
 import com.example.core.components.SharedGameActionBar
-import com.example.core.components.TactileDiscPiece
 import com.example.core.models.CollectionDifficulty
 import com.example.core.models.CollectionPlayMode
 import com.example.core.models.MatchOutcome
@@ -209,10 +211,14 @@ fun YemutwelveScreen(
     val slabColor = if (neu.isDark) Color(0xFF28231E) else Color(0xFFE7DAC6)
     val grooveColor = if (neu.isDark) Color(0xFF171411) else Color(0xFFBBA88C)
 
+    ArenaBackdrop(
+        drawableRes = R.drawable.img_arena_sand,
+        darkScrimAlpha = 0.62f,
+        lightScrimAlpha = 0.08f
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(neu.surface)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -296,7 +302,11 @@ fun YemutwelveScreen(
                     }
                 }
 
-                GameBoardContainer(
+                CarvedWoodBoardFrame(
+                    woodTextureRes = R.drawable.img_tex_walnut_wood,
+                    showAfricanReliefBorder = true,
+                    framePadding = 22.dp,
+                    cornerRadius = 18.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
@@ -304,8 +314,8 @@ fun YemutwelveScreen(
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Brush.radialGradient(listOf(slabColor, neu.surface)))
-                            .padding(10.dp)
+                            .background(Color(0xFF281205).copy(alpha = 0.14f))
+                            .padding(8.dp)
                     ) {
                         val wPx = with(density) { maxWidth.toPx() }
                         val hPx = with(density) { maxHeight.toPx() }
@@ -313,22 +323,26 @@ fun YemutwelveScreen(
                         val glide = activeGlide
 
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            // Subtle inlaid concentric ring plates with brass outer trim
-                            listOf(0.08f, 0.22f, 0.36f).forEachIndexed { idx, m ->
+                            val brassHi = Color(0xFFE7CA7A)
+                            val brassMid = Color(0xFFB58C38)
+                            val brassShadow = Color(0xFF210E04).copy(alpha = 0.72f)
+
+                            // Recessed antique brass channels for the 3 concentric squares
+                            listOf(0.08f, 0.22f, 0.36f).forEach { m ->
+                                val tl = Offset(size.width * m, size.height * m)
+                                val sz = Size(size.width * (1f - 2f * m), size.height * (1f - 2f * m))
                                 drawRect(
-                                    color = grooveColor.copy(alpha = 0.26f),
-                                    topLeft = Offset(size.width * m, size.height * m),
-                                    size = Size(size.width * (1f - 2f * m), size.height * (1f - 2f * m)),
-                                    style = Stroke(width = 8.dp.toPx())
+                                    color = brassShadow,
+                                    topLeft = tl + Offset(1.dp.toPx(), 1.5.dp.toPx()),
+                                    size = sz,
+                                    style = Stroke(width = 7.dp.toPx())
                                 )
-                                if (idx == 0) {
-                                    drawRect(
-                                        color = Color(0xFFD99A2B).copy(alpha = if (neu.isDark) 0.42f else 0.50f),
-                                        topLeft = Offset(size.width * m, size.height * m),
-                                        size = Size(size.width * (1f - 2f * m), size.height * (1f - 2f * m)),
-                                        style = Stroke(width = 1.4.dp.toPx())
-                                    )
-                                }
+                                drawRect(
+                                    brush = Brush.linearGradient(listOf(brassHi, brassMid, Color(0xFF8C661D))),
+                                    topLeft = tl,
+                                    size = sz,
+                                    style = Stroke(width = 4.6.dp.toPx())
+                                )
                             }
 
                             YemutwelveEngine.edges(game.rules).forEach { (a, b) ->
@@ -337,17 +351,17 @@ fun YemutwelveScreen(
                                 val start = Offset(size.width * ax, size.height * ay)
                                 val end = Offset(size.width * bx, size.height * by)
                                 drawLine(
-                                    color = grooveColor,
-                                    start = start,
-                                    end = end,
-                                    strokeWidth = 6.dp.toPx(),
+                                    color = brassShadow,
+                                    start = start + Offset(0.8.dp.toPx(), 1.4.dp.toPx()),
+                                    end = end + Offset(0.8.dp.toPx(), 1.4.dp.toPx()),
+                                    strokeWidth = 6.5.dp.toPx(),
                                     cap = StrokeCap.Round
                                 )
                                 drawLine(
-                                    color = neu.ink.copy(alpha = if (neu.isDark) 0.42f else 0.50f),
+                                    brush = Brush.linearGradient(listOf(brassHi, brassMid)),
                                     start = start,
                                     end = end,
-                                    strokeWidth = 2.4.dp.toPx(),
+                                    strokeWidth = 4.2.dp.toPx(),
                                     cap = StrokeCap.Round
                                 )
                             }
@@ -432,11 +446,12 @@ fun YemutwelveScreen(
                                                         .border(2.dp, neu.amberGlow, CircleShape)
                                                 )
                                             }
-                                            TactileDiscPiece(
-                                                color = if (occupant == PlayerSide.ONE) neu.emerald else neu.terracotta,
+                                            CarvedNaturalStonePiece(
+                                                isEmerald = occupant == PlayerSide.ONE,
                                                 isSelected = isSelected || isCapturable,
                                                 elevatedScale = popScale,
-                                                size = 25.dp
+                                                size = 26.dp,
+                                                seed = idx + 1
                                             )
                                         }
                                     }
@@ -449,17 +464,22 @@ fun YemutwelveScreen(
                                                     scaleY = cuePulse
                                                 }
                                                 .clip(CircleShape)
-                                                .background(neu.emerald.copy(alpha = 0.35f))
-                                                .border(2.dp, neu.emerald, CircleShape)
+                                                .background(Color(0xFF3CD17C).copy(alpha = 0.36f))
+                                                .border(2.dp, Color(0xFF7AF0A8), CircleShape)
                                         )
                                     }
                                     else -> {
+                                        // Circular inlaid brushed antique brass node disc
                                         Box(
                                             modifier = Modifier
-                                                .size(11.dp)
+                                                .size(13.dp)
                                                 .clip(CircleShape)
-                                                .background(grooveColor)
-                                                .border(1.dp, neu.ink.copy(alpha = 0.25f), CircleShape)
+                                                .background(
+                                                    Brush.radialGradient(
+                                                        listOf(Color(0xFFF0D589), Color(0xFFB58C38), Color(0xFF6B4C13))
+                                                    )
+                                                )
+                                                .border(1.dp, Color(0xFF2B1406).copy(alpha = 0.65f), CircleShape)
                                         )
                                     }
                                 }
@@ -477,7 +497,7 @@ fun YemutwelveScreen(
                             val endY = hPx * by
                             val arcLift = if (glide.isFlying) sin(t * Math.PI).toFloat() * 48.dp.value * density.density else 0f
                             val scaleBoost = 1f + sin(t * Math.PI).toFloat() * (if (glide.isFlying) 0.32f else 0.14f)
-                            val discPx = with(density) { 25.dp.toPx() }
+                            val discPx = with(density) { 26.dp.toPx() }
 
                             Box(
                                 modifier = Modifier.offset {
@@ -487,10 +507,11 @@ fun YemutwelveScreen(
                                     )
                                 }
                             ) {
-                                TactileDiscPiece(
-                                    color = if (glide.player == PlayerSide.ONE) neu.emerald else neu.terracotta,
+                                CarvedNaturalStonePiece(
+                                    isEmerald = glide.player == PlayerSide.ONE,
                                     elevatedScale = scaleBoost,
-                                    size = 25.dp
+                                    size = 26.dp,
+                                    seed = glide.to + 1
                                 )
                             }
                         }
@@ -722,6 +743,7 @@ fun YemutwelveScreen(
                 onBackToHub = onBackToHub
             )
         }
+    }
     }
 }
 

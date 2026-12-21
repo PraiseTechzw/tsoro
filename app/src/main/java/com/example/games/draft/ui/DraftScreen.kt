@@ -74,9 +74,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
+import com.example.core.components.ArenaBackdrop
+import com.example.core.components.CarvedWoodBoardFrame
 import com.example.core.components.CollectionTopBar
 import com.example.core.components.DifficultySelector
-import com.example.core.components.GameBoardContainer
 import com.example.core.components.ParticleBurstOverlay
 import com.example.core.components.GameResultDialog
 import com.example.core.components.GameRulesDialog
@@ -160,11 +166,11 @@ fun DraftScreen(
     val density = LocalDensity.current
     var showRestartConfirm by remember { mutableStateOf(false) }
 
-    val lightTop = if (neu.isDark) Color(0xFF4F4840) else Color(0xFFF3EBDC)
-    val lightBot = if (neu.isDark) Color(0xFF423C35) else Color(0xFFE3D5BE)
-    val darkTop = if (neu.isDark) Color(0xFF28231E) else Color(0xFF7B573C)
-    val darkBot = if (neu.isDark) Color(0xFF1D1A16) else Color(0xFF5D3F29)
-    val coordColor = if (neu.isDark) Color(0xFFCBBBA4).copy(alpha = 0.65f) else Color(0xFF5E412A).copy(alpha = 0.72f)
+    val lightTop = if (neu.isDark) Color(0xFF7B6349) else Color(0xFFF3DEC0)
+    val lightBot = if (neu.isDark) Color(0xFF634E38) else Color(0xFFDCBE91)
+    val darkTop = if (neu.isDark) Color(0xFF3A2415) else Color(0xFF5D3A21)
+    val darkBot = if (neu.isDark) Color(0xFF28170C) else Color(0xFF3E2413)
+    val coordColor = Color(0xFFF5DFB8).copy(alpha = 0.86f)
 
     val targets = remember(state.legalMovesForSelected) { state.legalMovesForSelected.map { it.to }.toSet() }
     val captureTargets = remember(state.legalMovesForSelected) {
@@ -228,10 +234,14 @@ fun DraftScreen(
         prevTotalCaptures = totalCaptures
     }
 
+    ArenaBackdrop(
+        drawableRes = R.drawable.img_tex_oak_table,
+        darkScrimAlpha = 0.54f,
+        lightScrimAlpha = 0.08f
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(neu.surface)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -357,7 +367,11 @@ fun DraftScreen(
                 }
 
                 // Carved Heirloom 8×8 Checkerboard with coordinates, glide arc & FX
-                GameBoardContainer(
+                CarvedWoodBoardFrame(
+                    woodTextureRes = R.drawable.img_tex_walnut_wood,
+                    showAfricanReliefBorder = false,
+                    framePadding = 10.dp,
+                    cornerRadius = 18.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
@@ -546,6 +560,16 @@ fun DraftScreen(
                                         }
                                     }
                                 }
+
+                                // Real subtle walnut grain sheen overlaid across every square
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_tex_walnut_wood),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .alpha(0.16f)
+                                )
 
                                 // Canvas FX layer: Last-move trail, Practice Hint arrow, Capture ripple, Crown burst
                                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -826,6 +850,7 @@ fun DraftScreen(
                 onBackToHub = onBackToHub
             )
         }
+    }
     }
 }
 
