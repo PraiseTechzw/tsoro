@@ -6,6 +6,7 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
+  alias(libs.plugins.detekt)
 }
 
 android {
@@ -96,6 +97,25 @@ secrets {
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+
+detekt {
+  allRules = false
+  config = files(project.rootDir.toString() + "/detekt/detekt-config.yml")
+  reports {
+    html {
+      enabled = true
+      destination = file("${project.buildDir}/reports/detekt/detekt.html")
+    }
+    xml {
+      enabled = true
+      destination = file("${project.buildDir}/reports/detekt/detekt.xml")
+    }
+    txt {
+      enabled = true
+      destination = file("${project.buildDir}/reports/detekt/detekt.txt")
+    }
+  }
+}
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.

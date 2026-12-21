@@ -1,0 +1,20 @@
+# Code owners for the Tsoro repository
+# Matches the order in the GitHub CODEOWNERS spec
+
+# Default owners for everything
+*       @PraiseTechzw
+
+# Android app code
+/app/                             @PraiseTechzw
+
+# Server arbiter (Cloud Functions)
+/server-arbiter/                  @PraiseTechzw
+
+# CI/CD workflows
+/.github/workflows/               @PraiseTechzw
+
+# Documentation
+/docs/                            @PraiseTechzw
+
+# Detekt configuration
+/detekt/                          @PraiseTechzw

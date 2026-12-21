@@ -58,6 +58,12 @@ jobs:
             echo "Restored app/google-services.json from secret."
           fi
 
+      - name: Run Detekt static analysis
+        run: ./gradlew :app:detekt --no-daemon
+
+      - name: Run Compose compiler metrics
+        run: ./gradlew :app:composeMetrics --no-daemon
+
       - name: Run JVM unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
@@ -78,11 +84,20 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Upload Detekt report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-report
+          path: app/build/reports/detekt/*.html
+          if-no-files-found: error
+
       - name: Write build summary
         run: |
           {
             echo "### CI Build Complete"
             echo "- Downloadable debug APK artifact: **tsoro-debug-apk** (scroll to **Artifacts** on this workflow run page)."
+            echo "- Detekt static analysis report: **detekt-report** (if any issues were found)."
             echo "- CI does **not** create Git tags or GitHub Releases."
             echo "- To publish an installable GitHub Release & tag, either push a \`v*\` tag (e.g. \`v1.0.0\`) or run **Actions → Release APK/AAB & Play Store → Run workflow**."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -101,3 +116,13 @@ jobs:
 
       - name: Run arbiter unit tests
         run: node --test server-arbiter/arbiter.test.mjs
+
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Dependency Review Action
+        uses: actions/dependency-review-action@v4
