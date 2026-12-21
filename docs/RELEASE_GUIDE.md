@@ -23,18 +23,25 @@ Configure these under **Repository → Settings → Secrets and variables → Ac
 
 ## Creating a Release Tag
 
+Option 1 — Push a version tag:
+
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-This triggers:
+Option 2 — Trigger manually from GitHub:
+Open **Actions → Release APK/AAB & Play Store → Run workflow**, optionally enter a `release_tag` (e.g. `v1.0.0`), and click **Run workflow**. Leaving `release_tag` blank creates a prerelease tag `v<versionName>-run.<number>` automatically.
+
+Both options run:
 - Full JVM unit test suite & `server-arbiter` test suite (on JDK 21 & Node 20)
 - Keystore validation (`keytool -list`) when signing secrets are configured
-- Production-signed Release APK (`tsoro-v1.0.0-release.apk`) and Android App Bundle (`tsoro-v1.0.0-release.aab`), or debug-signed fallback APK when secrets are absent
+- Production-signed Release APK (`tsoro-<tag>-release.apk`) and Android App Bundle (`tsoro-<tag>-release.aab`), or debug-signed fallback APK when secrets are absent
 - `SHA256SUMS.txt` checksum generation and `BUILD_INFO.txt`
-- Automated **GitHub Release** (pre-release flags set automatically for tags containing `-`, e.g., `v1.0.0-beta.1`)
+- Automated **GitHub Release** (and Git tag if not already present) under the repository's **Releases** page — pre-release flags set automatically for tags containing `-`, e.g., `v1.0.0-beta.1`
 - Optional upload to **Google Play Internal Testing** track when `PLAY_SERVICE_ACCOUNT_JSON` is configured
+
+> Note: Pushing commits to `main` only triggers `ci.yml`, which uploads `tsoro-debug-apk` under **Actions → (latest run) → Artifacts** and does **not** create a tag or appear on the **Releases** page.
 
 ## Local Release Verification
 

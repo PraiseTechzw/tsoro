@@ -6,6 +6,15 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: "Release tag to create & publish (e.g. v1.0.0). Leave blank for v<versionName>-run.<number> prerelease"
+        type: string
+        required: false
+        default: ""
+      prerelease:
+        description: "Mark this GitHub Release as a prerelease"
+        type: boolean
+        default: false
       publish_play_internal:
         description: "Upload signed AAB to Google Play Internal Testing (requires PLAY_SERVICE_ACCOUNT_JSON)"
         type: boolean
@@ -47,16 +56,37 @@ jobs:
 
       - name: Resolve release version metadata
         id: version
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
         run: |
+          APP_VER=$(grep -E 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          APP_VER="${APP_VER:-1.0.0}"
+          RAW_INPUT="$(echo "${INPUT_TAG:-}" | xargs)"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME}"
+          elif [ -n "$RAW_INPUT" ]; then
+            if [[ "$RAW_INPUT" == v* ]]; then
+              VER="$RAW_INPUT"
+            else
+              VER="v${RAW_INPUT}"
+            fi
           else
-            VER="v1.0.0-run.${GITHUB_RUN_NUMBER}"
+            VER="v${APP_VER}-run.${GITHUB_RUN_NUMBER}"
           fi
           SAFE_VER=$(echo "$VER" | tr -cd 'A-Za-z0-9._-')
-          echo "tag=${VER}" >> "$GITHUB_OUTPUT"
+          if [[ "$SAFE_VER" == *-* ]] || [ "$INPUT_PRERELEASE" = "true" ]; then
+            IS_PRE="true"
+            IS_LATEST="false"
+          else
+            IS_PRE="false"
+            IS_LATEST="true"
+          fi
+          echo "tag=${SAFE_VER}" >> "$GITHUB_OUTPUT"
           echo "safe=${SAFE_VER}" >> "$GITHUB_OUTPUT"
-          echo "Release artifact version: ${SAFE_VER}"
+          echo "prerelease=${IS_PRE}" >> "$GITHUB_OUTPUT"
+          echo "make_latest=${IS_LATEST}" >> "$GITHUB_OUTPUT"
+          echo "Release tag: ${SAFE_VER} (prerelease=${IS_PRE}, latest=${IS_LATEST})"
 
       - name: Restore debug keystore
         run: |
@@ -191,13 +221,13 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Tsoro ${{ github.ref_name }}
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Tsoro ${{ steps.version.outputs.tag }}
+          prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.version.outputs.make_latest }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           body: |
@@ -208,6 +238,22 @@ jobs:
             sha256sum -c SHA256SUMS.txt
             ```
           files: dist/*
+
+      - name: Write release summary
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          HAS_SIGNING: ${{ steps.check_signing.outputs.has_signing }}
+          REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "### Release Published: \`${TAG}\`"
+            echo "- Release page: https://github.com/${REPO}/releases/tag/${TAG}"
+            if [ "$HAS_SIGNING" = "true" ]; then
+              echo "- Mode: **Production signed APK & AAB**"
+            else
+              echo "- Mode: **Debug-signed fallback APK** (add \`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, \`KEY_PASSWORD\` secrets for a production-signed APK & AAB)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload to Google Play Internal Testing
         if: |

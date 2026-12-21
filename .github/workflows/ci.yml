@@ -79,6 +79,15 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Write build summary
+        run: |
+          {
+            echo "### CI Build Complete"
+            echo "- Downloadable debug APK artifact: **tsoro-debug-apk** (scroll to **Artifacts** on this workflow run page)."
+            echo "- CI does **not** create Git tags or GitHub Releases."
+            echo "- To publish an installable GitHub Release & tag, either push a \`v*\` tag (e.g. \`v1.0.0\`) or run **Actions → Release APK/AAB & Play Store → Run workflow**."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   server-arbiter-tests:
     name: Server Arbiter Tests
     runs-on: ubuntu-latest
