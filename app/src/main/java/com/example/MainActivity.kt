@@ -54,6 +54,7 @@ import com.example.ui.screens.HowToPlayModal
 import com.example.ui.screens.MainMenuScreen
 import com.example.ui.screens.OnboardingBoardScreen
 import com.example.ui.screens.OnboardingCarouselScreen
+import com.example.ui.screens.OnboardingSetupScreen
 import com.example.ui.screens.OnlineAuthGateScreen
 import com.example.ui.screens.OnlineHubScreen
 import com.example.ui.screens.OnlineMatchScreen
@@ -162,7 +163,9 @@ fun TsoroAppRoot(
                         onStartTour = viewModel::openOnboardingCarousel,
                         onPlayNow = viewModel::skipOnboardingToMenu,
                         onOpenGuide = { viewModel.openGuide(null) },
-                        onOpenGameTour = viewModel::openTourForGame
+                        onOpenGameTour = viewModel::openTourForGame,
+                        onPersonalize = viewModel::openOnboardingSetup,
+                        onTryTutorial = viewModel::openInteractiveTutorial
                     )
                 }
 
@@ -174,7 +177,24 @@ fun TsoroAppRoot(
                         onBack = viewModel::openWelcome,
                         initialFocusGame = state.tourGameFocus,
                         onLaunchGame = viewModel::completeOnboardingAndOpenGame,
-                        onOpenGuide = viewModel::openGuide
+                        onOpenGuide = viewModel::openGuide,
+                        onOpenSetup = viewModel::openOnboardingSetup
+                    )
+                }
+
+                AppScreen.ONBOARDING_SETUP -> {
+                    OnboardingSetupScreen(
+                        initialPlayerName = collectionState.selectedPlayerName,
+                        initialDifficulty = state.aiDifficulty,
+                        soundEnabled = state.prefs.soundEnabled,
+                        hapticsEnabled = state.prefs.hapticsEnabled,
+                        darkStoneMode = state.prefs.darkStoneMode,
+                        onToggleSound = viewModel::toggleSound,
+                        onToggleHaptics = viewModel::toggleHaptics,
+                        onToggleTheme = viewModel::toggleDarkStoneMode,
+                        onBack = viewModel::openWelcome,
+                        onStartLiveTutorial = viewModel::openInteractiveTutorial,
+                        onComplete = viewModel::completeOnboardingSetup
                     )
                 }
 

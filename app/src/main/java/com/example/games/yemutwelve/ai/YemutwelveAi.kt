@@ -124,15 +124,16 @@ object YemutwelveAi {
                     betaInit = INF,
                     me = me,
                     tt = tt,
-                    deadlineNs = deadlineNs
+                    deadlineNs = if (depth == 1) Long.MAX_VALUE else deadlineNs
                 )
                 if (depth > 1 && System.nanoTime() >= deadlineNs) {
                     timedOut = true
                     break
                 }
-                scoredMoves.add(move to score)
-                if (score > iterBestScore) {
-                    iterBestScore = score
+                val adjustedScore = if (next.pendingCapture && next.currentPlayer == me) score + 2 else score
+                scoredMoves.add(move to adjustedScore)
+                if (adjustedScore > iterBestScore) {
+                    iterBestScore = adjustedScore
                     iterBestMove = move
                 }
                 if (score > alpha) alpha = score

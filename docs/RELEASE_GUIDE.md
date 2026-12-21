@@ -2,8 +2,8 @@
 
 Tsoro ships with two GitHub Actions workflows in `.github/workflows/`:
 
-1. **`ci.yml`** — Runs on every push and pull request (`testDebugUnitTest`, `assembleDebug`, and `server-arbiter` tests).
-2. **`release.yml`** — Runs when pushing a version tag (`v*`, e.g., `v1.0.0`) or triggering manually via **Actions → Release APK/AAB → Run workflow**.
+1. **`ci.yml`** — Runs on pushes and pull requests to `main` (`JDK 21`, restores `debug.keystore` from `debug.keystore.base64`, runs `testDebugUnitTest`, builds `assembleDebug`, and runs `server-arbiter` tests).
+2. **`release.yml`** — Runs when pushing a version tag (`v*`, e.g., `v1.0.0` or `v1.0.0-beta.1`) or triggering manually via **Actions → Release APK/AAB & Play Store → Run workflow**.
 
 ## Required GitHub Secrets
 
@@ -13,11 +13,12 @@ Configure these under **Repository → Settings → Secrets and variables → Ac
 | :--- | :--- | :--- |
 | `KEYSTORE_BASE64` | Signed APK / AAB | Base64-encoded upload keystore (`base64 -w 0 my-upload-key.jks`) |
 | `STORE_PASSWORD` | Signed APK / AAB | Keystore password |
-| `KEY_ALIAS` | Signed APK / AAB | Signing key alias |
+| `KEY_ALIAS` | Optional (defaults to `upload`) | Signing key alias |
 | `KEY_PASSWORD` | Signed APK / AAB | Signing key password |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Play Store Upload | Google Play Console API service account JSON with release permissions |
+| `ADMOB_APP_ID` / `ADMOB_BANNER_ID` / `ADMOB_REWARDED_ID` / `ADMOB_INTERSTITIAL_ID` | Optional | Production AdMob IDs (defaults to Google test IDs if omitted) |
 
-> If signing secrets are absent, `release.yml` still builds and uploads an unsigned verification APK/AAB and skips signing and Play upload gracefully.
+> If signing secrets are absent, `release.yml` automatically restores the debug keystore, builds an installable debug-signed fallback APK (`tsoro-<tag>-debug-signed.apk`), generates `SHA256SUMS.txt`, and still publishes the GitHub Release cleanly.
 
 ## Creating a Release Tag
 
@@ -27,17 +28,19 @@ git push origin v1.0.0
 ```
 
 This triggers:
-- Full JVM unit test suite & `server-arbiter` test suite
-- Release APK (`app-release.apk`) and Android App Bundle (`app-release.aab`) build
-- `SHA256SUMS.txt` checksum generation
-- Automated **GitHub Release** with attached APK, AAB, and checksums
+- Full JVM unit test suite & `server-arbiter` test suite (on JDK 21 & Node 20)
+- Keystore validation (`keytool -list`) when signing secrets are configured
+- Production-signed Release APK (`tsoro-v1.0.0-release.apk`) and Android App Bundle (`tsoro-v1.0.0-release.aab`), or debug-signed fallback APK when secrets are absent
+- `SHA256SUMS.txt` checksum generation and `BUILD_INFO.txt`
+- Automated **GitHub Release** (pre-release flags set automatically for tags containing `-`, e.g., `v1.0.0-beta.1`)
 - Optional upload to **Google Play Internal Testing** track when `PLAY_SERVICE_ACCOUNT_JSON` is configured
 
 ## Local Release Verification
 
 ```bash
 ./gradlew :app:testDebugUnitTest --no-daemon
+./gradlew :app:assembleDebug --no-daemon
 ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
 ```
 
-> Never commit `*.jks`, `*.keystore`, `local.properties`, or service account JSON files to Git.
+> Never commit `*.jks`, `debug.keystore`, `local.properties`, or service account JSON files to Git.

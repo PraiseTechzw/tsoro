@@ -132,8 +132,8 @@ fun OnboardingBoardScreen(
                             .background(if (tutorialDone) neu.emerald else neu.terracotta)
                     )
                     Text(
-                        text = if (tutorialDone) "+$capturedCount" else stringResource(R.string.tutorial_tap_pit),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = if (tutorialDone) "+$capturedCount Captured! Opening Tsoro…" else stringResource(R.string.tutorial_tap_pit),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (tutorialDone) FontWeight.Bold else FontWeight.Medium),
                         color = if (tutorialDone) neu.emerald else neu.ink
                     )
                 }

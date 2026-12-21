@@ -50,6 +50,7 @@ enum class AppScreen {
     WELCOME,
     ONBOARDING_CAROUSEL,
     ONBOARDING_PLAYABLE,
+    ONBOARDING_SETUP,
     COLLECTION_HUB,
     MENU,
     GUIDE,
@@ -365,6 +366,29 @@ class TsoroViewModel(application: Application) : AndroidViewModel(application) {
     fun openTourForGame(gameId: GameId) {
         feedback.playButtonTap(_uiState.value.prefs.soundEnabled, _uiState.value.prefs.hapticsEnabled)
         _uiState.update { it.copy(screen = AppScreen.ONBOARDING_CAROUSEL, tourGameFocus = gameId) }
+    }
+
+    fun openOnboardingSetup() {
+        feedback.playButtonTap(_uiState.value.prefs.soundEnabled, _uiState.value.prefs.hapticsEnabled)
+        _uiState.update { it.copy(screen = AppScreen.ONBOARDING_SETUP) }
+    }
+
+    fun completeOnboardingSetup(playerName: String, difficulty: AiDifficulty, launchGame: GameId?) {
+        val prefs = _uiState.value.prefs
+        feedback.playButtonTap(prefs.soundEnabled, prefs.hapticsEnabled)
+        val cleanName = playerName.trim()
+        viewModelScope.launch {
+            if (cleanName.isNotEmpty()) {
+                collectionStore.setPlayerName(cleanName)
+            }
+            preferences.setOnboardingCompleted()
+        }
+        _uiState.update { it.copy(aiDifficulty = difficulty) }
+        if (launchGame != null) {
+            openGameFromHub(launchGame)
+        } else {
+            _uiState.update { it.copy(screen = AppScreen.COLLECTION_HUB) }
+        }
     }
 
     fun completeOnboardingAndOpenGame(gameId: GameId) {

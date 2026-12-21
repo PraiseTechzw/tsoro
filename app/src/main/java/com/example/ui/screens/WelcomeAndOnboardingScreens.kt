@@ -106,7 +106,9 @@ fun WelcomeScreen(
     onStartTour: () -> Unit,
     onPlayNow: () -> Unit,
     onOpenGuide: () -> Unit,
-    onOpenGameTour: (GameId) -> Unit = { onStartTour() }
+    onOpenGameTour: (GameId) -> Unit = { onStartTour() },
+    onPersonalize: () -> Unit = onPlayNow,
+    onTryTutorial: () -> Unit = onStartTour
 ) {
     val neu = LocalNeumorphicColors.current
     val pulse = rememberInfiniteTransition(label = "welcome_mosaic")
@@ -276,11 +278,44 @@ fun WelcomeScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Tap any game above to tour its rules, or explore the full hub with smart AI, Pass & Play, and online matches.",
+                            text = "Tap any game above to tour its rules, personalize your setup, or jump straight into the hub.",
                             style = MaterialTheme.typography.bodySmall,
                             color = neu.mutedInk,
                             textAlign = TextAlign.Center
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OnboardingStepChip(
+                                number = "1",
+                                label = "Tour Games",
+                                accent = neu.terracotta,
+                                onClick = onStartTour,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("welcome_step_tour")
+                            )
+                            OnboardingStepChip(
+                                number = "2",
+                                label = "Live Capture",
+                                accent = neu.emerald,
+                                onClick = onTryTutorial,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("welcome_step_tutorial")
+                            )
+                            OnboardingStepChip(
+                                number = "3",
+                                label = "Personalize",
+                                accent = neu.amberGlow,
+                                onClick = onPersonalize,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("welcome_setup_button")
+                            )
+                        }
                     }
                 }
 
@@ -427,7 +462,8 @@ fun OnboardingCarouselScreen(
     onSkipToMenu: () -> Unit,
     onBack: () -> Unit,
     onLaunchGame: (GameId) -> Unit = { onSkipToMenu() },
-    onOpenGuide: (GameId?) -> Unit = {}
+    onOpenGuide: (GameId?) -> Unit = {},
+    onOpenSetup: (() -> Unit)? = null
 ) {
     BackHandler { onBack() }
 
@@ -555,6 +591,26 @@ fun OnboardingCarouselScreen(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
                                     ),
                                     color = if (selected) Color.White else neu.ink,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        if (onOpenSetup != null) {
+                            Box(
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(CircleShape)
+                                    .background(neu.emerald.copy(alpha = 0.16f))
+                                    .border(1.dp, neu.emerald.copy(alpha = 0.6f), CircleShape)
+                                    .clickable(onClick = onOpenSetup)
+                                    .padding(horizontal = 14.dp)
+                                    .testTag("tour_chip_setup"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Personalize",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = neu.emerald,
                                     maxLines = 1
                                 )
                             }
@@ -1174,3 +1230,48 @@ private fun ModeMiniPill(
         }
     }
 }
+
+@Composable
+private fun OnboardingStepChip(
+    number: String,
+    label: String,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val neu = LocalNeumorphicColors.current
+    Row(
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(accent.copy(alpha = 0.12f))
+            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(accent),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = number,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, fontSize = 10.sp),
+                color = if (accent.luminanceSafeDark()) Color(0xFF281904) else Color.White
+            )
+        }
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = neu.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
