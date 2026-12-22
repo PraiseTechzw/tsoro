@@ -269,7 +269,7 @@ jobs:
         run: rm -f my-upload-key.jks debug.keystore
 
       - name: Upload workflow artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tsoro-release-dist
           path: dist/*
