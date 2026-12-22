@@ -89,21 +89,30 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: detekt-report
-          path: app/build/reports/detekt/*.html
-          if-no-files-found: error
+          path: app/build/reports/detekt/
+          if-no-files-found: warn
+
+      - name: Upload Compose compiler metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-compiler-metrics
+          path: app/build/compose_compiler/
+          if-no-files-found: warn
 
       - name: Write build summary
         run: |
           {
             echo "### CI Build Complete"
             echo "- Downloadable debug APK artifact: **tsoro-debug-apk** (scroll to **Artifacts** on this workflow run page)."
-            echo "- Detekt static analysis report: **detekt-report** (if any issues were found)."
+            echo "- Detekt static analysis report: **detekt-report**."
+            echo "- Compose compiler metrics & reports: **compose-compiler-metrics**."
             echo "- CI does **not** create Git tags or GitHub Releases."
-            echo "- To publish an installable GitHub Release & tag, either push a \`v*\` tag (e.g. \`v1.0.0\`) or run **Actions → Release APK/AAB & Play Store → Run workflow**."
+            echo "- To publish an installable GitHub Release & tag, push to \`main\`/\`master\`, push a \`v*\` tag (e.g. \`v1.0.0\`), or run **Actions → Release APK/AAB & Play Store → Run workflow**."
           } >> "$GITHUB_STEP_SUMMARY"
 
   server-arbiter-tests:
-    name: Server Arbiter Tests
+    name: Server Arbiter & Backend Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -114,11 +123,18 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Run arbiter unit tests
-        run: node --test server-arbiter/arbiter.test.mjs
+      - name: Run arbiter, config, RBAC, database, and identity tests
+        run: |
+          node --test \
+            server-arbiter/arbiter.test.mjs \
+            server-arbiter/config/env.test.mjs \
+            server-arbiter/auth/rbac.test.mjs \
+            server-arbiter/db/db.test.mjs \
+            server-arbiter/services/identity.test.mjs
 
   dependency-review:
     name: Dependency Review
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

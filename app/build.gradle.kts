@@ -98,22 +98,47 @@ secrets {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
+composeCompiler {
+  reportsDestination.set(layout.buildDirectory.dir("compose_compiler/reports"))
+  metricsDestination.set(layout.buildDirectory.dir("compose_compiler/metrics"))
+}
+
+tasks.register("composeMetrics") {
+  group = "verification"
+  description = "Generates Jetpack Compose compiler metrics and stability reports for debug builds."
+  dependsOn("compileDebugKotlin")
+  val metricsDirProvider = layout.buildDirectory.dir("compose_compiler/metrics")
+  val reportsDirProvider = layout.buildDirectory.dir("compose_compiler/reports")
+  doLast {
+    val metricsDir = metricsDirProvider.get().asFile
+    val reportsDir = reportsDirProvider.get().asFile
+    val metricsFiles = metricsDir.listFiles().orEmpty()
+    if (metricsFiles.isEmpty()) {
+      throw GradleException("Compose compiler metrics were not generated in ${metricsDir.path}")
+    }
+    logger.lifecycle("Compose compiler metrics generated: ${metricsFiles.size} file(s) in ${metricsDir.path}")
+    logger.lifecycle("Compose compiler reports directory: ${reportsDir.path}")
+  }
+}
+
 detekt {
+  buildUponDefaultConfig = false
   allRules = false
-  config = files(project.rootDir.toString() + "/detekt/detekt-config.yml")
+  config.setFrom(files("${project.rootDir}/detekt/detekt-config.yml"))
+  baseline = file("${projectDir}/detekt-baseline.xml")
+  source.setFrom("src/main/java", "src/test/java")
+}
+
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
   reports {
-    html {
-      enabled = true
-      destination = file("${project.buildDir}/reports/detekt/detekt.html")
-    }
-    xml {
-      enabled = true
-      destination = file("${project.buildDir}/reports/detekt/detekt.xml")
-    }
-    txt {
-      enabled = true
-      destination = file("${project.buildDir}/reports/detekt/detekt.txt")
-    }
+    html.required.set(true)
+    html.outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.html"))
+    xml.required.set(true)
+    xml.outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.xml"))
+    txt.required.set(true)
+    txt.outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.txt"))
+    sarif.required.set(true)
+    sarif.outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.sarif"))
   }
 }
 

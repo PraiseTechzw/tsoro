@@ -120,10 +120,15 @@ jobs:
             echo "Restored app/google-services.json from secret."
           fi
 
-      - name: Verify unit tests & arbiter tests
+      - name: Verify unit tests & backend tests
         run: |
           ./gradlew :app:testDebugUnitTest --no-daemon
-          node --test server-arbiter/arbiter.test.mjs
+          node --test \
+            server-arbiter/arbiter.test.mjs \
+            server-arbiter/config/env.test.mjs \
+            server-arbiter/auth/rbac.test.mjs \
+            server-arbiter/db/db.test.mjs \
+            server-arbiter/services/identity.test.mjs
 
       - name: Check signing & Play Store secrets availability
         id: check_signing

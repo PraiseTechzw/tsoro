@@ -38,25 +38,8 @@
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/splash.png" alt="Animated Tsoro splash screen" width="32%" />
-  <img src="docs/screenshots/main-menu.png" alt="Main menu with game carousel" width="32%" />
-  <img src="docs/screenshots/gameplay-tsoro.png" alt="Tsoro 4-Row gameplay with flying stone arc" width="32%" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/gameplay-draft.png" alt="Draft 8×8 checkers gameplay" width="32%" />
-  <img src="docs/screenshots/gameplay-yematatu.png" alt="Tsoro Yematatu alignment game" width="32%" />
-  <img src="docs/screenshots/gameplay-yemutwelve.png" alt="Tsoro Yemutwelve mill game" width="32%" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/result-dialog.png" alt="Match result dialog with confetti" width="32%" />
-  <img src="docs/screenshots/settings.png" alt="Settings with volume slider and reminder picker" width="32%" />
-  <img src="docs/screenshots/online-lobby.png" alt="Online multiplayer lobby with room codes" width="32%" />
-</p>
-
-> 📸 **Screenshots are rendered from Compose UI previews and device captures. Add your own to `docs/screenshots/` and reference them above.**
+Device and Compose preview captures are tracked in [`docs/screenshots/README.md`](docs/screenshots/README.md).
+Until verified PNG captures are committed there, the collection artwork above (`docs/assets/tsoro_hero_banner.jpg` and `docs/assets/tsoro_collection_grid.jpg`) represents the active visual showcase.
 
 ---
 
@@ -179,8 +162,8 @@ Automated builds and releases live in `.github/workflows/`:
 
 | Workflow | Triggers | What it does |
 | :--- | :--- | :--- |
-| **`ci.yml`** | Push/PR to `main`/`master`, `workflow_dispatch` | Runs Android JVM unit tests, builds debug APK, runs server-arbiter unit tests, uploads APK artifact |
-| **`release.yml`** | Tag push (`v*`), `workflow_dispatch` | Builds signed APK & AAB, generates SHA-256 checksums, publishes GitHub Release with release notes from CHANGELOG, optionally uploads AAB to Google Play Internal Testing |
+| **`ci.yml`** | Pull requests to `main`/`master`, `workflow_dispatch` | Runs Detekt static analysis, Compose compiler metrics, Android JVM unit tests, debug APK build, server-arbiter/backend tests, and PR dependency review |
+| **`release.yml`** | Push to `main`/`master`, tag push (`v*`), `workflow_dispatch` | Runs unit & backend tests, builds signed APK & AAB (or debug-signed fallback APK without signing secrets), generates SHA-256 checksums, publishes GitHub Release with changelog notes, optionally uploads AAB to Google Play Internal Testing |
 
 ### CI Status Badges
 - [CI Pipeline](https://github.com/PraiseTechzw/tsoro/actions/workflows/ci.yml)

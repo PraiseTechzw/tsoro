@@ -59,7 +59,10 @@ enum class AppScreen {
     GAME,
     YEMATATU,
     YEMUTWELVE,
-    DRAFT
+    DRAFT,
+    PROFILE,
+    PROFILE_ONBOARDING,
+    AUTH_MODAL
 }
 
 sealed interface RewardedPrompt {
@@ -485,6 +488,24 @@ class TsoroViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openOnlineMatch() {
         _uiState.update { it.copy(screen = AppScreen.ONLINE_MATCH) }
+    }
+
+    fun openProfileScreen() {
+        val prefs = _uiState.value.prefs
+        feedback.playButtonTap(prefs.soundEnabled, prefs.hapticsEnabled)
+        _uiState.update { it.copy(screen = AppScreen.PROFILE) }
+    }
+
+    fun openProfileOnboarding() {
+        val prefs = _uiState.value.prefs
+        feedback.playButtonTap(prefs.soundEnabled, prefs.hapticsEnabled)
+        _uiState.update { it.copy(screen = AppScreen.PROFILE_ONBOARDING) }
+    }
+
+    fun openAuthModal() {
+        val prefs = _uiState.value.prefs
+        feedback.playButtonTap(prefs.soundEnabled, prefs.hapticsEnabled)
+        _uiState.update { it.copy(screen = AppScreen.AUTH_MODAL) }
     }
 
     fun advanceTour() {

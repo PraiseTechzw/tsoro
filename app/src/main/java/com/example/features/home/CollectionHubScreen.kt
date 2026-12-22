@@ -178,6 +178,8 @@ fun CollectionHubScreen(
     onResetGameStats: (GameId) -> Unit,
     onResetAllStats: () -> Unit = {},
     onRemoveAds: () -> Unit = {},
+    onOpenRemaProfile: () -> Unit = {},
+    onOpenRemaOnboarding: () -> Unit = {},
     progression: ProgressionSnapshot = ProgressionSnapshot(),
     isAdReady: Boolean = false,
     onClaimDailyBonus: () -> Unit = {},
@@ -615,6 +617,8 @@ fun CollectionHubScreen(
                                 onToggleAdaptiveAi = onToggleAdaptiveAi,
                                 onToggleReminder = onToggleReminder,
                                 onSavePlayerName = onSavePlayerName,
+                                onOpenRemaProfile = onOpenRemaProfile,
+                                onOpenRemaOnboarding = onOpenRemaOnboarding,
                                 onToggleTheme = onToggleTheme,
                                 onToggleSound = onToggleSound,
                                 onToggleHaptics = onToggleHaptics,
@@ -955,6 +959,8 @@ private fun CollectionSettingsBody(
     onToggleAdaptiveAi: () -> Unit,
     onToggleReminder: (Boolean) -> Unit,
     onSavePlayerName: (String) -> Unit,
+    onOpenRemaProfile: () -> Unit = {},
+    onOpenRemaOnboarding: () -> Unit = {},
     onToggleTheme: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
@@ -1015,6 +1021,45 @@ private fun CollectionSettingsBody(
                             modifier = Modifier.height(52.dp)
                         ) {
                             Text("Save", color = Color.White, modifier = Modifier.padding(horizontal = 16.dp))
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        NeumorphicButton(
+                            onClick = onOpenRemaProfile,
+                            cornerRadius = 14.dp,
+                            surfaceColor = neu.surface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("settings_open_rema_profile_button")
+                        ) {
+                            Text(
+                                text = "Account & Profile",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = neu.emerald,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        NeumorphicButton(
+                            onClick = onOpenRemaOnboarding,
+                            cornerRadius = 14.dp,
+                            surfaceColor = neu.surface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("settings_open_rema_onboarding_button")
+                        ) {
+                            Text(
+                                text = "Profile Wizard",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = neu.terracotta,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

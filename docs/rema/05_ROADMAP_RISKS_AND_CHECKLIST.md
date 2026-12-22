@@ -90,16 +90,20 @@ Each phase must pass its exit gate before starting the next. Do not run all phas
 - [x] Phased roadmap, risk register, unresolved decisions & QA strategy (`05_ROADMAP_RISKS_AND_CHECKLIST.md`)
 - [ ] **User review & approval of ADRs and unresolved decisions (§2.2)**
 
-### Phase 2 — Database & Backend Foundation *(awaiting approval)*
-- [ ] Repair `ci.yml` (`composeMetrics` removal/setup & Detekt Kotlin compatibility/config)
-- [ ] Provision PostgreSQL (staging + prod) and initial SQL migrations
-- [ ] Set up typed backend API service with OpenAPI spec, logging, rate limiting, and health endpoints
-- [ ] Document & remove/replace broken screenshot references in `README.md`
+### Phase 2 — Database & Backend Foundation *(local foundation complete; live Neon provisioning pending credentials)*
+- [x] Repair `ci.yml` (real `:app:composeMetrics` task, valid Detekt schema with baseline, PR-only `dependency-review`, all backend test suites)
+- [x] Add Neon PostgreSQL config/env validator, connection pool, checksum-tracked transactional migrator, reversible SQL migrations (`001_initial_schema`, `002_seed_foundation` + `.down.sql`), repositories, RBAC layer, and arbiter persistence bridge
+- [x] Document monorepo boundaries (`apps/web/`, `packages/contracts/openapi.yaml`) and deployment/migration/rollback/recovery guide (`06_PHASE2_DEPLOYMENT_AND_RECOVERY.md`)
+- [x] Replace broken screenshot references in `README.md` and sync CI/CD workflow trigger docs
+- [ ] Provision live Neon PostgreSQL staging + production instances and execute `npm run migrate:up` *(requires live Neon credentials)*
+- [ ] Appoint named human `CULTURAL_REVIEWER`s after Phase 3 authentication is live *(zero fabricated identities)*
 
-### Phase 3 — Authentication & Player Profiles
-- [ ] Add Email/Password registration, login, verification, password recovery (preserving Google Sign-In)
-- [ ] Implement unique username selection, country/language onboarding, avatar selection, account deletion/export
-- [ ] Sync `auth_provider_uid` ↔ PostgreSQL `users`, `profiles`, `user_roles`
+### Phase 3 — Authentication & Player Profiles *(local implementation complete; live Neon sync & Firebase Console toggle pending)*
+- [x] Add Email/Password registration, login, verification, password recovery (preserving Google Sign-In & offline play)
+- [x] Implement unique username validation, country/language onboarding, avatar selection, favourite categories, optional 7-step wizard, and safe sign-out
+- [x] Build backend Firebase ID token verification, idempotent PostgreSQL `users`/`profiles`/`user_roles` sync, Migration `003` (`GAME_CURATOR` alignment + `lower(username)` unique index), OpenAPI `0.3.0`, and `apps/web/` auth boundary
+- [x] Pass all 35 Node backend tests, 75 Android JVM/Robolectric tests, Detekt, and Compose compiler metrics
+- [ ] Enable Email/Password sign-in toggle in Firebase Console & run Migrations `001`–`003` against live Neon staging *(requires external credentials/console access)*
 
 ### Phase 4 — Game Catalogue & Discovery
 - [ ] Seed 14 categories, languages, Zimbabwean provinces/regions

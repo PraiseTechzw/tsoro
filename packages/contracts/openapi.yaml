@@ -1,0 +1,357 @@
+openapi: 3.1.0
+info:
+  title: Rema Digital Games Platform API
+  version: 0.3.0
+  description: >
+    Shared contract for the Rema Digital Games ecosystem.
+    PostgreSQL (Neon) is the relational system of record for identity metadata, RBAC,
+    cultural archive provenance, match history, and audit logs.
+    Firebase Auth handles user identity tokens, and Firestore holds ephemeral live room snapshots.
+servers:
+  - url: https://api.remagames.invalid/v1
+    description: Production placeholder (configure after backend deployment)
+  - url: http://localhost:8080/v1
+    description: Local development
+security:
+  - firebaseBearer: []
+paths:
+  /health:
+    get:
+      summary: Service and database health check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+        "503":
+          description: Database unreachable or degraded
+  /auth/sync:
+    post:
+      summary: Idempotently synchronize verified Firebase identity with PostgreSQL user, profile, and default PLAYER role
+      description: >
+        Verifies the Bearer Firebase ID token on the server and ignores any client-provided UID or role claims.
+        Preserves existing elevated RBAC roles on re-sync.
+      responses:
+        "200":
+          description: Synchronized user context, roles, profile, and completion summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserContext"
+        "401":
+          description: Missing, malformed, expired, or revoked Firebase ID token
+        "403":
+          description: Account suspended or deleted
+  /me:
+    get:
+      summary: Fetch authenticated user profile, completion score, and assigned RBAC roles
+      responses:
+        "200":
+          description: Current user context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserContext"
+        "401":
+          description: Missing or invalid Firebase ID token
+        "403":
+          description: Account suspended or deleted
+  /profiles/username-availability:
+    get:
+      summary: Validate username format and check case-insensitive availability
+      security: []
+      parameters:
+        - name: username
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 24
+      responses:
+        "200":
+          description: Username availability result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsernameAvailability"
+  /me/profile:
+    patch:
+      summary: Update authenticated player's own profile fields (audited; blocks privileged fields)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfilePatchRequest"
+      responses:
+        "200":
+          description: Updated profile and completion score
+        "400":
+          description: Validation error (invalid username, display name, bio, language, avatar, or categories)
+        "401":
+          description: Missing or invalid Firebase ID token
+        "403":
+          description: Attempted update of forbidden field (e.g. roles, uid, status, emailVerified)
+        "409":
+          description: Username already taken (case-insensitive)
+  /me/onboarding:
+    post:
+      summary: Complete optional Rema profile onboarding while saving any provided fields
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfilePatchRequest"
+      responses:
+        "200":
+          description: Onboarding marked completed with updated profile and completion score
+        "400":
+          description: Validation error on provided fields
+        "401":
+          description: Missing or invalid Firebase ID token
+        "403":
+          description: Forbidden field in payload
+        "409":
+          description: Username already taken
+  /categories:
+    get:
+      summary: List the 14 Rema cultural taxonomy categories
+      security: []
+      responses:
+        "200":
+          description: Ordered list of categories
+  /languages:
+    get:
+      summary: List supported archive languages (en, sn, nd)
+      security: []
+      responses:
+        "200":
+          description: Supported languages
+  /games:
+    get:
+      summary: Search and filter published games catalogue
+      security: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: verificationStatus
+          in: query
+          schema:
+            $ref: "#/components/schemas/VerificationStatus"
+        - name: playableOnly
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [name, newest, players]
+      responses:
+        "200":
+          description: Matching games list
+  /games/{slug}:
+    get:
+      summary: Get full game detail, categories, variations, and documented sources
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Game detail payload
+        "404":
+          description: Game not found
+  /submissions:
+    post:
+      summary: Submit a new cultural game record (always starts as SUBMITTED / UNVERIFIED)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubmissionRequest"
+      responses:
+        "201":
+          description: Submission created in SUBMITTED state
+        "403":
+          description: Missing GAME_CURATOR role
+  /submissions/{submissionId}/reviews:
+    post:
+      summary: Record a human cultural reviewer decision (self-review forbidden)
+      parameters:
+        - name: submissionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewDecisionRequest"
+      responses:
+        "200":
+          description: Review recorded and audited
+        "403":
+          description: Missing CULTURAL_REVIEWER role or attempted self-review
+  /admin/users/{userId}/roles:
+    post:
+      summary: Grant an RBAC role (SUPER_ADMIN only; writes immutable audit log)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantRoleRequest"
+      responses:
+        "200":
+          description: Role granted and audited
+        "403":
+          description: Missing SUPER_ADMIN role
+  /admin/audit-logs:
+    get:
+      summary: Read immutable audit logs (ADMIN or SUPER_ADMIN)
+      responses:
+        "200":
+          description: Audit log entries
+        "403":
+          description: Forbidden
+components:
+  securitySchemes:
+    firebaseBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RoleCode:
+      type: string
+      enum:
+        - PLAYER
+        - GAME_CURATOR
+        - CULTURAL_REVIEWER
+        - MODERATOR
+        - ADMIN
+        - SUPER_ADMIN
+    VerificationStatus:
+      type: string
+      enum:
+        - UNVERIFIED
+        - DOCUMENTED
+        - DIGITALLY_ADAPTED
+        - COMMUNITY_VERIFIED
+        - INTERNATIONAL_EXISTING
+    UserContext:
+      type: object
+      required: [id, authProviderUid, status, roles]
+      properties:
+        id:
+          type: string
+          format: uuid
+        authProviderUid:
+          type: string
+        emailVerified:
+          type: boolean
+        status:
+          type: string
+          enum: [active, suspended, deleted]
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleCode"
+    CreateSubmissionRequest:
+      type: object
+      required: [proposedName, rulesMarkdown]
+      properties:
+        proposedName:
+          type: string
+        existingGameId:
+          type: string
+          format: uuid
+        languageCode:
+          type: string
+        regionText:
+          type: string
+        rulesMarkdown:
+          type: string
+        sourcesMarkdown:
+          type: string
+    ReviewDecisionRequest:
+      type: object
+      required: [decision, notes]
+      properties:
+        decision:
+          type: string
+          enum: [START_REVIEW, REQUEST_CHANGES, APPROVE_DOCUMENTED, REJECT]
+        notes:
+          type: string
+          minLength: 10
+    GrantRoleRequest:
+      type: object
+      required: [roleCode, reason]
+      properties:
+        roleCode:
+          $ref: "#/components/schemas/RoleCode"
+        reason:
+          type: string
+          minLength: 8
+    UsernameAvailability:
+      type: object
+      required: [username, available]
+      properties:
+        username:
+          type: string
+        available:
+          type: boolean
+        reason:
+          type: [string, "null"]
+    ProfilePatchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 24
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 60
+        avatarKey:
+          type: string
+        countryCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+        preferredLanguage:
+          type: string
+          enum: [en, sn, nd]
+        bio:
+          type: string
+          maxLength: 280
+        favouriteCategories:
+          type: array
+          maxItems: 14
+          items:
+            type: string
+        gameplayPreferences:
+          type: object

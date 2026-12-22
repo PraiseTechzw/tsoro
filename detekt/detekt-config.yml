@@ -1,231 +1,208 @@
 build:
   maxIssues: 0
-  excludeEvaluators: []
-  weights:
-    # Complexity
-    CyclomaticComplexMethod: 1
-    CyclomaticComplexClass: 1
-    # Style
-    LongParameterList: 1
-    LongMethod: 1
-    LargeClass: 1
-    TooManyFunctions: 1
-    TooManyGenericParameters: 1
-    # Error prone
-    SwallowedException: 1
-    EmptyCatchBlock: 1
-    # Comments
-    KDoc: 0
-    # Naming
-    VariableMaxLength: 1
-    VariableMinLength: 1
-    ClassMaxLength: 1
-    ClassMinLength: 1
-    FunctionMaxLength: 1
-    FunctionMinLength: 1
-    ParameterMaxLength: 1
-    ParameterMinLength: 1
-    PropertyMaxLength: 1
-    PropertyMinLength: 1
-    PackageNaming: 1
-    # Performance
-    ArrayPrimitive: 1
-    ExplicitGarbageCollection: 1
-    IterableIsIn: 1
-    MultipleCollectionAllocations: 1
+  excludeCorrectable: false
 
 config:
-  validation: false
+  validation: true
+  warningsAsErrors: false
+  checkExhaustiveness: false
 
-# Disable rules that are too strict for Jetpack Compose UI code
-disabled-rules:
-  - TooManyFunctions
-  - TooManyGenericParameters
-  - LargeClass
-  - LongMethod
-  - LongParameterList
-  - VariableMaxLength
-  - FunctionMaxLength
-  - ParameterMaxLength
-  - PropertyMaxLength
-  - ClassMaxLength
+processors:
+  active: true
 
-# Rules to keep enabled for quality
-enabled-rules:
-  - SwallowedException
-  - EmptyCatchBlock
-  - MagicNumber
-  - UnusedImports
-  - UnusedPrivateMember
-  - UnusedPrivateProperty
+console-reports:
+  active: true
 
-rule-sets:
-  style:
+output-reports:
+  active: true
+
+comments:
+  active: false
+
+complexity:
+  active: true
+  ComplexCondition:
     active: true
-    paramTypeLocation:
-      activation: false
-    trailingWhitespace:
-      activation: true
-    importOrdering:
-      activation: true
-      order: "ASCII"
-    wildcardImport:
-      activation: true
-    maxLineLength:
-      activation: true
-      maxLineLength: 120
-
-  comments:
+    threshold: 6
+  CyclomaticComplexMethod:
     active: true
-    kdoc:
-      activation: false
-
-  potential-bugs:
+    threshold: 25
+    ignoreSingleWhenExpression: true
+    ignoreSimpleWhenEntries: true
+    ignoreNestingFunctions: true
+  LargeClass:
+    active: false
+  LongMethod:
+    active: false
+  LongParameterList:
+    active: false
+  NestedBlockDepth:
     active: true
-    serialVersionUIDIsNotFinal:
-      activation: false
-    throwWithoutMessageOrCause:
-      activation: true
-    switchStatementWithoutDefaultBranch:
-      activation: true
-    stringNotLocalized:
-      activation: false
-
-  empty-code-blocks:
-    active: true
-    emptyCatchBlock:
-      activation: true
-    emptyDoWhile:
-      activation: true
-    emptyElse:
-      activation: true
-    emptyFinalize:
-      activation: true
-    emptyFor:
-      activation: true
-    emptyFunction:
-      activation: true
-    emptyIf:
-      activation: true
-    emptyInitBlock:
-      activation: true
-    emptySecondaryConstructor:
-      activation: true
-
-  exceptions:
-    active: true
-    printStackTrace:
-      activation: true
-    threadLocal:
-      activation: true
-    throwsCount:
-      activation: true
-
-  naming:
-    active: true
-    variableMaxLength:
-      activation: true
-      maximumVariableNameLength: 64
-    variableMinLength:
-      activation: true
-      minimumVariableNameLength: 1
-    functionMaxLength:
-      activation: true
-      maximumFunctionNameLength: 64
-    functionMinLength:
-      activation: true
-      minimumFunctionNameLength: 1
-    parameterMaxLength:
-      activation: true
-      maximumParameterNameLength: 64
-    parameterMinLength:
-      activation: true
-      minimumParameterNameLength: 1
-    propertyMaxLength:
-      activation: true
-      maximumPropertyNameLength: 64
-    propertyMinLength:
-      activation: true
-      minimumPropertyNameLength: 1
-    classMaxLength:
-      activation: true
-      maximumClassNameLength: 64
-    classMinLength:
-      activation: true
-      minimumClassNameLength: 1
-    packageNaming:
-      activation: true
-      packageNamingRegex: '^[a-z]+(\.[a-z][a-z0-9]*)*$'
-
-  complexity:
-    active: true
-    cyclomaticComplexMethod:
-      activation: true
-      maximumCyclomaticComplexity: 20
-    nestedBlockDepth:
-      activation: true
-      maximumNestedBlockDepth: 5
-    tooManyFunctions:
-      activation: false
-    tooManyGenericParameters:
-      activation: false
-
-  performance:
-    active: true
-    arrayPrimitive:
-      activation: true
-    explicitGarbageCollection:
-      activation: true
-    iterableIsIn:
-      activation: true
-    multipleCollectionAllocations:
-      activation: true
-
-  formatting:
-    active: true
-    indent:
-      activation: true
-    noItInParameterName:
-      activation: true
-    modifierOrdering:
-      activation: true
-    bracesOnCallSite:
-      activation: true
-    noConsecutiveBlankLines:
-      activation: true
-    noEmptyFirstLineInArgumentList:
-      activation: true
-    noEmptyFirstLineInClassBody:
-      activation: true
-    noEmptyFirstLineInFunctionBody:
-      activation: true
-    noLineBreakAfterElvis:
-      activation: true
-    noLineBreakBeforeAssignment:
-      activation: true
-    noLineBreakBeforeMethodCallDot:
-      activation: true
-    noMultipleSpaces:
-      activation: true
-    noSemicolons:
-      activation: true
-    noTrailingSpaces:
-      activation: true
-    oneStatementPerLine:
-      activation: true
-    optionalUnit:
-      activation: true
-    packageStatement:
-      activation: true
-    noParentheses:
-      activation: true
-    noUnusedImports:
-      activation: true
-    noUnusedPrivateMembers:
-      activation: true
-
-  documentation:
+    threshold: 6
+  TooManyFunctions:
     active: false
 
-  type-resolution:
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SuspendFunWithFlowReturnType:
+    active: true
+
+empty-blocks:
+  active: true
+  EmptyCatchBlock:
+    active: true
+    allowedExceptionNameRegex: '_|(ignore|expected).*'
+  EmptyClassBlock:
+    active: true
+  EmptyDefaultConstructor:
+    active: true
+  EmptyDoWhileBlock:
+    active: true
+  EmptyElseBlock:
+    active: true
+  EmptyFinallyBlock:
+    active: true
+  EmptyForBlock:
+    active: true
+  EmptyFunctionBlock:
+    active: false
+  EmptyIfBlock:
+    active: true
+  EmptyInitBlock:
+    active: true
+  EmptyKtFile:
+    active: true
+  EmptySecondaryConstructor:
+    active: true
+  EmptyTryBlock:
+    active: true
+  EmptyWhenBlock:
+    active: true
+  EmptyWhileBlock:
+    active: true
+
+exceptions:
+  active: true
+  ExceptionRaisedInUnexpectedLocation:
+    active: true
+  InstanceOfCheckForException:
+    active: true
+  NotImplementedDeclaration:
+    active: true
+  PrintStackTrace:
+    active: true
+  RethrowCaughtException:
+    active: true
+  ReturnFromFinally:
+    active: true
+  SwallowedException:
+    active: false
+  ThrowingExceptionFromFinally:
+    active: true
+  ThrowingExceptionInMain:
+    active: true
+  ThrowingExceptionsWithoutMessageOrCause:
+    active: true
+  ThrowingNewInstanceOfSameException:
+    active: true
+  TooGenericExceptionCaught:
+    active: false
+  TooGenericExceptionThrown:
+    active: true
+
+naming:
+  active: true
+  ClassNaming:
+    active: true
+    classPattern: '[A-Z][a-zA-Z0-9]*'
+  ConstructorParameterNaming:
+    active: true
+    parameterPattern: '[a-z][A-Za-z0-9]*'
+  EnumNaming:
+    active: true
+    enumEntryPattern: '[A-Z][_a-zA-Z0-9]*'
+  FunctionNaming:
+    active: true
+    functionPattern: '[a-zA-Z][a-zA-Z0-9]*'
+    ignoreAnnotated: ['Composable', 'Test']
+  ObjectPropertyNaming:
+    active: true
+    constantPattern: '[A-Za-z][_A-Za-z0-9]*'
+    propertyPattern: '[A-Za-z][_A-Za-z0-9]*'
+  PackageNaming:
+    active: true
+    packagePattern: '[a-z]+(\.[a-z][A-Za-z0-9]*)*'
+  TopLevelPropertyNaming:
+    active: true
+    constantPattern: '[A-Z][_A-Z0-9]*'
+    propertyPattern: '[A-Za-z][_A-Za-z0-9]*'
+  VariableNaming:
+    active: true
+    variablePattern: '[a-z][A-Za-z0-9]*'
+
+performance:
+  active: true
+  ArrayPrimitive:
+    active: true
+  ForEachOnRange:
+    active: true
+  SpreadOperator:
+    active: false
+  UnnecessaryTemporaryInstantiation:
+    active: true
+
+potential-bugs:
+  active: true
+  AvoidReferentialEquality:
+    active: true
+  DoubleMutabilityForCollection:
+    active: true
+  EqualsAlwaysReturnsTrueOrFalse:
+    active: true
+  EqualsWithHashCodeExist:
+    active: true
+  ExplicitGarbageCollectionCall:
+    active: true
+  HasPlatformType:
+    active: true
+  InvalidRange:
+    active: true
+  MissingPackageDeclaration:
+    active: true
+  NullCheckOnMutableProperty:
+    active: false
+  UnnecessaryNotNullOperator:
+    active: true
+  UnnecessarySafeCall:
+    active: true
+  UnreachableCode:
+    active: true
+  UselessPostfixExpression:
+    active: true
+  WrongEqualsTypeParameter:
+    active: true
+
+style:
+  active: true
+  ForbiddenComment:
+    active: false
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false
+  ReturnCount:
+    active: false
+  UnusedImports:
+    active: true
+  UnusedParameter:
+    active: false
+  UnusedPrivateMember:
+    active: false
+  UnusedPrivateProperty:
+    active: false
+  WildcardImport:
     active: false

@@ -113,10 +113,20 @@ import com.example.core.components.TsoroCrestLogo
 import com.example.ui.theme.LocalNeumorphicColors
 import com.google.firebase.auth.FirebaseUser
 
+import com.example.auth.AuthMode
+import com.example.auth.RemaAccountUiState
+
 @Composable
 fun OnlineAuthGateScreen(
     onBack: () -> Unit,
-    onSignedIn: () -> Unit
+    onSignedIn: () -> Unit,
+    accountState: RemaAccountUiState? = null,
+    onAuthModeChange: (AuthMode) -> Unit = {},
+    onEmailSignIn: (String, String) -> Unit = { _, _ -> },
+    onEmailRegister: (String, String, String) -> Unit = { _, _, _ -> },
+    onSendPasswordReset: (String) -> Unit = {},
+    onResendVerification: () -> Unit = {},
+    onRefreshVerification: () -> Unit = {}
 ) {
     BackHandler { onBack() }
 
@@ -345,6 +355,28 @@ fun OnlineAuthGateScreen(
                                     color = Color(0xFF1F1F1F)
                                 )
                             }
+                        }
+                        if (accountState != null) {
+                            HeritageChevronDivider(color = neu.border.copy(alpha = 0.6f))
+                            Text(
+                                text = "OR USE EMAIL & PASSWORD",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp
+                                ),
+                                color = neu.mutedInk,
+                                textAlign = TextAlign.Center
+                            )
+                            RemaEmailAuthPanel(
+                                state = accountState,
+                                onModeChange = onAuthModeChange,
+                                onSignIn = onEmailSignIn,
+                                onRegister = onEmailRegister,
+                                onSendReset = onSendPasswordReset,
+                                onResendVerification = onResendVerification,
+                                onRefreshVerification = onRefreshVerification,
+                                onContinueOffline = onBack
+                            )
                         }
                     }
 

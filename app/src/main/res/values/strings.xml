@@ -64,4 +64,13 @@
     <string name="reminder_channel_name">Daily Streak Reminders</string>
     <string name="reminder_channel_desc">Optional evening reminder to claim your daily Tsoro streak and puzzle XP.</string>
     <string name="reminder_title">Tsoro · Daily Streak Reminder</string>
+
+    <!-- Rema Phase 3 Identity & Player Profiles -->
+    <string name="rema_platform_brand">Rema Digital Games</string>
+    <string name="rema_profile_title">Rema Profile</string>
+    <string name="rema_account_and_profile">Account &amp; Profile</string>
+    <string name="rema_profile_wizard">Profile Wizard</string>
+    <string name="rema_auth_email_divider">OR USE EMAIL &amp; PASSWORD</string>
+    <string name="rema_onboarding_welcome">Welcome to Rema</string>
+    <string name="rema_onboarding_tagline">Preserving Zimbabwean heritage. Reimagining how the world plays.</string>
 </resources>

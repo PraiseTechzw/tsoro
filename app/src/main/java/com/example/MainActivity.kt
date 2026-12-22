@@ -64,8 +64,12 @@ import com.example.ui.screens.WelcomeScreen
 import com.example.ui.components.TsoroSplashOverlay
 import com.example.ui.theme.LocalNeumorphicColors
 import com.example.ui.theme.TsoroTheme
+import com.example.auth.RemaAuthViewModel
+import com.example.ui.screens.RemaProfileOnboardingScreen
+import com.example.ui.screens.RemaProfileScreen
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.TsoroViewModel
+import androidx.credentials.CredentialManager
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 
@@ -84,11 +88,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun TsoroAppRoot(
-    viewModel: TsoroViewModel = viewModel()
+    viewModel: TsoroViewModel = viewModel(),
+    authViewModel: RemaAuthViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val collectionState by viewModel.collectionState.collectAsStateWithLifecycle()
     val progressionState by viewModel.progressionState.collectAsStateWithLifecycle()
+    val accountState by authViewModel.uiState.collectAsStateWithLifecycle()
     val adState by AdMobManager.state.collectAsStateWithLifecycle()
     val billingState by PlayBillingManager.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -232,6 +238,8 @@ fun TsoroAppRoot(
                         onResetGameStats = viewModel::resetGameStats,
                         onResetAllStats = viewModel::resetAllStats,
                         onRemoveAds = viewModel::openCollectionHubToQuests,
+                        onOpenRemaProfile = viewModel::openProfileScreen,
+                        onOpenRemaOnboarding = viewModel::openProfileOnboarding,
                         progression = progressionState,
                         isAdReady = adState.isRewardedReady,
                         onClaimDailyBonus = { viewModel.claimDailyBonus(doubled = false) },
@@ -335,7 +343,75 @@ fun TsoroAppRoot(
                 AppScreen.ONLINE_HUB, AppScreen.ONLINE_MATCH -> {
                     OnlineFlowHost(
                         screen = screen,
-                        mainViewModel = viewModel
+                        mainViewModel = viewModel,
+                        authViewModel = authViewModel
+                    )
+                }
+
+                AppScreen.AUTH_MODAL -> {
+                    OnlineAuthGateScreen(
+                        onBack = viewModel::openProfileScreen,
+                        onSignedIn = viewModel::openProfileScreen,
+                        accountState = accountState,
+                        onAuthModeChange = authViewModel::setAuthMode,
+                        onEmailSignIn = { email, password ->
+                            authViewModel.signInWithEmail(email, password) { needsVerification ->
+                                if (!needsVerification) viewModel.openProfileScreen()
+                            }
+                        },
+                        onEmailRegister = { email, password, displayName ->
+                            authViewModel.registerWithEmail(email, password, displayName) { needsVerification ->
+                                if (!needsVerification) viewModel.openProfileScreen()
+                            }
+                        },
+                        onSendPasswordReset = authViewModel::sendPasswordReset,
+                        onResendVerification = authViewModel::resendVerificationEmail,
+                        onRefreshVerification = {
+                            authViewModel.refreshEmailVerification { viewModel.openProfileScreen() }
+                        }
+                    )
+                }
+
+                AppScreen.PROFILE -> {
+                    val credentialManager = remember(context) { CredentialManager.create(context) }
+                    RemaProfileScreen(
+                        state = accountState,
+                        onCheckUsername = authViewModel::checkUsername,
+                        onSaveProfile = { draft ->
+                            authViewModel.saveProfile(draft) {
+                                if (draft.displayName.isNotBlank()) {
+                                    viewModel.savePlayerName(draft.displayName)
+                                }
+                            }
+                        },
+                        onOpenSignIn = viewModel::openAuthModal,
+                        onSignOut = {
+                            authViewModel.signOut(credentialManager)
+                        },
+                        onResendVerification = authViewModel::resendVerificationEmail,
+                        onRefreshVerification = { authViewModel.refreshEmailVerification() },
+                        onOpenProfileOnboarding = {
+                            authViewModel.setOnboardingStep(0)
+                            viewModel.openProfileOnboarding()
+                        },
+                        onBack = viewModel::openCollectionHub
+                    )
+                }
+
+                AppScreen.PROFILE_ONBOARDING -> {
+                    RemaProfileOnboardingScreen(
+                        state = accountState,
+                        onStepChange = authViewModel::setOnboardingStep,
+                        onCheckUsername = authViewModel::checkUsername,
+                        onFinish = { draft ->
+                            authViewModel.saveProfile(draft, markOnboardingComplete = true) {
+                                if (draft.displayName.isNotBlank()) {
+                                    viewModel.savePlayerName(draft.displayName)
+                                }
+                                viewModel.openCollectionHub()
+                            }
+                        },
+                        onSkipAll = viewModel::openCollectionHub
                     )
                 }
 
@@ -716,9 +792,11 @@ fun TsoroAppRoot(
 @Composable
 private fun OnlineFlowHost(
     screen: AppScreen,
-    mainViewModel: TsoroViewModel
+    mainViewModel: TsoroViewModel,
+    authViewModel: RemaAuthViewModel
 ) {
     val mainState by mainViewModel.uiState.collectAsStateWithLifecycle()
+    val accountState by authViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val authFlow = remember { Firebase.auth.authStateFlow() }
     val currentUser by authFlow.collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
@@ -726,7 +804,24 @@ private fun OnlineFlowHost(
     if (currentUser == null) {
         OnlineAuthGateScreen(
             onBack = mainViewModel::returnToMenu,
-            onSignedIn = mainViewModel::openOnlineHub
+            onSignedIn = mainViewModel::openOnlineHub,
+            accountState = accountState,
+            onAuthModeChange = authViewModel::setAuthMode,
+            onEmailSignIn = { email, password ->
+                authViewModel.signInWithEmail(email, password) { needsVerification ->
+                    if (!needsVerification) mainViewModel.openOnlineHub()
+                }
+            },
+            onEmailRegister = { email, password, displayName ->
+                authViewModel.registerWithEmail(email, password, displayName) { needsVerification ->
+                    if (!needsVerification) mainViewModel.openOnlineHub()
+                }
+            },
+            onSendPasswordReset = authViewModel::sendPasswordReset,
+            onResendVerification = authViewModel::resendVerificationEmail,
+            onRefreshVerification = {
+                authViewModel.refreshEmailVerification { mainViewModel.openOnlineHub() }
+            }
         )
         return
     }
